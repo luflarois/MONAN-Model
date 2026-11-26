@@ -706,7 +706,11 @@
 
 !initialize cloud water species and aerosols as function of cloud microphysics scheme:
  mp_select: select case(trim(mp_scheme))
+#ifdef DO_GOCART2G
+    case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G","mp_wsm6")
+#else
     case("mp_thompson","mp_thompson_aerosols","mp_wsm6")
+#endif
        call mpas_pool_get_dimension(state,'index_qi',index_qi)
        call mpas_pool_get_dimension(state,'index_qs',index_qs)
        call mpas_pool_get_dimension(state,'index_qg',index_qg)
@@ -737,7 +741,11 @@
        enddo
 
        mp2_select: select case(trim(mp_scheme))
+#ifdef DO_GOCART2G
+          case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G")
+#else
           case("mp_thompson","mp_thompson_aerosols")
+#endif
              call mpas_pool_get_dimension(state,'index_ni',index_ni)
              call mpas_pool_get_dimension(state,'index_nr',index_nr)
              ni   => scalars(index_ni,:,:)
@@ -783,6 +791,19 @@
                 enddo
                 enddo
 
+#ifdef DO_GOCART2G
+             case("mp_thompson_gocart2G")
+                call mpas_pool_get_dimension(state,'index_nc',index_nc)
+                nc => scalars(index_nc,:,:)
+                do j = jts,jte
+                do k = kts, kte
+                do i = its, ite
+                   nc_p(i,k,j) = nc(k,i)
+                enddo
+                enddo
+                enddo
+
+#endif
              case default
           end select mp3_select
 
@@ -791,10 +812,25 @@
 
     case default
  end select mp_select
+#ifdef DO_GOCART2G
+!call mpas_log_write('--- end subroutine microphysics_from_MPAS:')
+!do j = jts,jte
+!   do i = its,ite
+!      do k = kts,kte
+!         call mpas_log_write('$i $i $r',intArgs=(/i,k/),realArgs=(/nc_p(i,k,j)/))
+!      enddo
+!      call mpas_log_write(' ')
+!   enddo
+!enddo
+#endif
 
 !begin calculation of cloud microphysics tendencies:
  mp_tend_select: select case(trim(mp_scheme))
+#ifdef DO_GOCART2G
+    case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G","mp_wsm6")
+#else
     case("mp_thompson","mp_thompson_aerosols","mp_wsm6")
+#endif
        call mpas_pool_get_array(tend_physics,'rthmpten',rthmpten)
        call mpas_pool_get_array(tend_physics,'rqvmpten',rqvmpten)
        call mpas_pool_get_array(tend_physics,'rqcmpten',rqcmpten)
@@ -816,7 +852,11 @@
        enddo
 
        mp2_tend_select: select case(trim(mp_scheme))
+#ifdef DO_GOCART2G
+          case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G")
+#else
           case("mp_thompson","mp_thompson_aerosols")
+#endif
              call mpas_pool_get_array(tend_physics,'rnimpten',rnimpten)
              call mpas_pool_get_array(tend_physics,'rnrmpten',rnrmpten)
 
@@ -838,6 +878,17 @@
                       rncmpten(k,i) = nc(k,i)
                       rnifampten(k,i) = nifa(k,i)
                       rnwfampten(k,i) = nwfa(k,i)
+#ifdef DO_GOCART2G
+                   enddo
+                   enddo
+
+                case("mp_thompson_gocart2G")
+                   call mpas_pool_get_array(tend_physics,'rncmpten',rncmpten)
+
+                   do k = kts,kte
+                   do i = its,ite
+                      rncmpten(k,i) = nc(k,i)
+#endif
                    enddo
                    enddo
 
@@ -884,7 +935,12 @@
  real(kind=RKIND),dimension(:,:),pointer  :: dtheta_dt_mp
  real(kind=RKIND),dimension(:,:),pointer  :: qv,qc,qr,qi,qs,qg
  real(kind=RKIND),dimension(:,:),pointer  :: nc,ni,nr,nifa,nwfa
+#ifdef DO_GOCART2G
+ real(kind=RKIND),dimension(:,:),pointer  :: rainprod,evapprod
+ real(kind=RKIND),dimension(:,:),pointer  :: pflrain,pflice,pflsnow,pflgraul
+#else
  real(kind=RKIND),dimension(:,:),pointer  :: rainprod,evapprod,refl10cm
+#endif
  real(kind=RKIND),dimension(:,:),pointer  :: re_cloud,re_ice,re_snow
  real(kind=RKIND),dimension(:,:),pointer  :: rthmpten,rqvmpten,rqcmpten,rqrmpten,rqimpten,rqsmpten,rqgmpten
  real(kind=RKIND),dimension(:,:),pointer  :: rncmpten,rnimpten,rnrmpten,rnifampten,rnwfampten
@@ -980,7 +1036,11 @@
 
 !update cloud water species and aerosols as functions of cloud microphysics schemes:
  mp_select: select case(trim(mp_scheme))
+#ifdef DO_GOCART2G
+    case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G","mp_wsm6")
+#else
     case("mp_thompson","mp_thompson_aerosols","mp_wsm6")
+#endif
        call mpas_pool_get_dimension(state,'index_qi',index_qi)
        call mpas_pool_get_dimension(state,'index_qs',index_qs)
        call mpas_pool_get_dimension(state,'index_qg',index_qg)
@@ -993,7 +1053,9 @@
        call mpas_pool_get_array(diag_physics,'re_cloud',re_cloud)
        call mpas_pool_get_array(diag_physics,'re_ice'  ,re_ice  )
        call mpas_pool_get_array(diag_physics,'re_snow' ,re_snow )
+#ifndef DO_GOCART2G
        call mpas_pool_get_array(diag_physics,'refl10cm',refl10cm)
+#endif
 
        do j = jts,jte
        do k = kts,kte
@@ -1012,7 +1074,11 @@
        enddo
 
        mp2_select: select case(trim(mp_scheme))
+#ifdef DO_GOCART2G
+          case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G")
+#else
           case("mp_thompson","mp_thompson_aerosols")
+#endif
              call mpas_pool_get_dimension(state,'index_ni',index_ni)
              call mpas_pool_get_dimension(state,'index_nr',index_nr)
              ni   => scalars(index_ni,:,:)
@@ -1023,6 +1089,23 @@
              do i = its,ite
                 ni(k,i) = ni_p(i,k,j)
                 nr(k,i) = nr_p(i,k,j)
+#ifdef DO_GOCART2G
+             enddo
+             enddo
+             enddo
+
+             call mpas_pool_get_array(diag_physics,'pflrain' ,pflrain )
+             call mpas_pool_get_array(diag_physics,'pflice'  ,pflice  )
+             call mpas_pool_get_array(diag_physics,'pflsnow' ,pflsnow )
+             call mpas_pool_get_array(diag_physics,'pflgraul',pflgraul)
+             do j = jts,jte
+             do k = kts,kte
+             do i = its,ite
+                pflrain(k,i)  = prcpfluxr_p(i,k,j)
+                pflice(k,i)   = prcpfluxi_p(i,k,j)
+                pflsnow(k,i)  = prcpfluxs_p(i,k,j)
+                pflgraul(k,i) = prcpfluxg_p(i,k,j)
+#endif
              enddo
              enddo
              enddo
@@ -1052,6 +1135,20 @@
                    enddo
                    enddo
 
+#ifdef DO_GOCART2G
+                case("mp_thompson_gocart2G")
+                   call mpas_pool_get_dimension(state,'index_nc'  ,index_nc  )
+                   nc => scalars(index_nc,:,:)
+
+                   do j = jts,jte
+                   do k = kts, kte
+                   do i = its, ite
+                      nc(k,i)   = nc_p(i,k,j)
+                   enddo
+                   enddo
+                   enddo
+
+#endif
                 case default
              end select mp3_select
 
@@ -1063,7 +1160,11 @@
 
 !end calculation of cloud microphysics tendencies:
  mp_tend_select: select case(trim(mp_scheme))
+#ifdef DO_GOCART2G
+    case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G","mp_wsm6")
+#else
     case("mp_thompson","mp_thompson_aerosols","mp_wsm6")
+#endif
        call mpas_pool_get_array(tend_physics,'rthmpten',rthmpten)
        call mpas_pool_get_array(tend_physics,'rqvmpten',rqvmpten)
        call mpas_pool_get_array(tend_physics,'rqcmpten',rqcmpten)
@@ -1085,7 +1186,11 @@
        enddo
 
        mp2_tend_select: select case(trim(mp_scheme))
+#ifdef DO_GOCART2G
+          case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G")
+#else
           case("mp_thompson","mp_thompson_aerosols")
+#endif
              call mpas_pool_get_array(tend_physics,'rnimpten',rnimpten)
              call mpas_pool_get_array(tend_physics,'rnrmpten',rnrmpten)
 
@@ -1110,6 +1215,17 @@
                    enddo
                    enddo
 
+#ifdef DO_GOCART2G
+                case("mp_thompson_gocart2G")
+                   call mpas_pool_get_array(tend_physics,'rncmpten',rncmpten)
+
+                   do k = kts,kte
+                   do i = its,ite
+                      rncmpten(k,i)   = (nc(k,i)-rncmpten(k,i))/dt_dyn
+                   enddo
+                   enddo
+
+#endif
                 case default
              end select mp3_tend_select
 

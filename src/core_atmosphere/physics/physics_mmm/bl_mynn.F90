@@ -1,5 +1,8 @@
 !=================================================================================================================
  module bl_mynn
+#ifdef DO_GOCART2G
+ use mpas_log
+#endif
  use ccpp_kind_types,only: kind_phys
 
  use bl_mynn_common,only: &
@@ -154,6 +157,38 @@
              bl_mynn_edmf      , bl_mynn_edmf_dd    , bl_mynn_edmf_mom   , &
              bl_mynn_edmf_tke  , bl_mynn_mixscalars , bl_mynn_output     , &
              bl_mynn_cloudmix  , bl_mynn_mixqt      , bl_mynn_scaleaware , &
+#ifdef DO_GOCART2G
+             bl_mynn_dheatopt  , bl_mynn_mixchems   , edmf_a             , &
+             edmf_w            , edmf_qt            , edmf_thl           , &
+             edmf_ent          , edmf_qc            , sub_thl            , &
+             sub_sqv           , det_thl            , det_sqv            , &
+             edmf_a_dd         , edmf_w_dd          , edmf_qt_dd         , &
+             edmf_thl_dd       , edmf_ent_dd        , edmf_qc_dd         , &
+             maxwidth          , maxmf              , ztop_plume         , &
+             ktop_plume        , spp_pbl            , pattern_spp_pbl    , &
+             rthraten          , flag_qc            , flag_qi            , &
+             flag_qs           , flag_qnc           , flag_qni           , &
+             flag_qnwfa        , flag_qnifa         , flag_qnbca         , &
+             flag_qoz          ,                                           &
+#ifdef DO_GOCART2G
+             nchem             , kdvel              , ndvel              , &
+             chem              , vdep               , emis_ant_no        , &
+             frp               , rchemblten         ,                      &
+#endif
+             its, ite , kts , kte , kme , errmsg , errflg                  &
+            )    
+
+!=================================================================================================================
+
+!input arguments:
+ logical,intent(in):: &
+    flag_qc,flag_qi,flag_qs,flag_qoz,flag_qnc,flag_qni,flag_qnifa,flag_qnwfa,flag_qnbca
+
+ logical,intent(in):: bl_mynn_edmf,bl_mynn_edmf_dd,bl_mynn_edmf_mom,bl_mynn_edmf_tke
+ logical,intent(in):: bl_mynn_mixscalars,bl_mynn_cloudmix,bl_mynn_mixqt
+ logical,intent(in):: bl_mynn_tkeadvect,bl_mynn_tkebudget
+ logical,intent(in):: bl_mynn_output,bl_mynn_dheatopt,bl_mynn_scaleaware,bl_mynn_topdown
+#else
              bl_mynn_dheatopt  , edmf_a             , edmf_w             , &
              edmf_qt           , edmf_thl           , edmf_ent           , &
              edmf_qc           , sub_thl            , sub_sqv            , &
@@ -183,6 +218,10 @@
  logical,intent(in):: bl_mynn_mixscalars,bl_mynn_cloudmix,bl_mynn_mixqt
  logical,intent(in):: bl_mynn_tkeadvect,bl_mynn_tkebudget
  logical,intent(in):: bl_mynn_output,bl_mynn_dheatopt,bl_mynn_scaleaware,bl_mynn_topdown
+#endif
+#ifdef DO_GOCART2G
+ logical,intent(in):: bl_mynn_mixchems
+#endif
 
  logical,intent(in):: &
     restart,cycling
@@ -402,6 +441,33 @@
 
 
 !VARIABLES NEEDED FOR MIXING OF CHEMICAL SPECIES:
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+!--- inputs:
+ integer,intent(in):: nchem,kdvel,ndvel
+ real(kind=kind_phys),intent(in),dimension(its:ite),optional:: frp,emis_ant_no
+ real(kind=kind_phys),intent(in),dimension(its:ite,ndvel):: vdep
+ real(kind=kind_phys),intent(in),dimension(its:ite,kts:kte,nchem):: chem
+
+!--- inouts:
+ real(kind=kind_phys),intent(inout),dimension(its:ite,kts:kte,nchem):: rchemblten
+#else
+ logical,parameter:: mix_chem = .false.
+ integer,parameter:: nchem = 1
+ integer,parameter:: kdvel = 1
+ integer,parameter:: ndvel = 1
+#endif
+!--- local variables and arrays:
+ logical,parameter:: rrfs_sd   = .false.
+ logical,parameter:: smoke_dbg = .false.
+ logical,parameter:: enh_mix   = .false.
+
+ integer:: ic 
+ real(kind=kind_phys):: emis_ant_no1,frp1
+ real(kind=kind_phys),dimension(ndvel):: vd1
+ real(kind=kind_phys),dimension(kts:kte,nchem)::   chem1
+ real(kind=kind_phys),dimension(kts:kte+1,nchem):: s_awchem1          
+#else
 #if(WRF_CHEM == 1)
 !--- inputs:
  logical,intent(in):: mix_chem
@@ -427,7 +493,15 @@
  real(kind=kind_phys),dimension(ndvel):: vd1
  real(kind=kind_phys),dimension(kts:kte,nchem)::   chem1
  real(kind=kind_phys),dimension(kts:kte+1,nchem):: s_awchem1          
+#endif
+#ifdef DO_GOCART2G
+ real(kind=kind_phys),dimension(kts:kte,nchem):: dchem1
+#endif
  !END VARIABLES NEEDED FOR MIXING OF CHEMICAL SPECIES.
+#ifdef DO_GOCART2G
+
+ real(kind=kind_phys),dimension(kts:kte,nchem):: chem0
+#endif
 
 !-----------------------------------------------------------------------------------------------------------------
 
@@ -645,6 +719,35 @@
     enddo
 
 !INITIALIZATION OF LOCAL CHEMICAL SPECIES:
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+    do ic = 1,nchem
+       vd1(ic) = vdep(i,ic)
+       do k = kts,kte
+          chem1(k,ic) = chem(i,k,ic)
+          chem0(k,ic) = chem(i,k,ic)
+       enddo
+    enddo
+    if(present(emis_ant_no) .and. present(frp)) then
+       emis_ant_no1 = emis_ant_no(i)
+       frp1 = frp(i)
+    else
+       emis_ant_no1 = 0._kind_phys
+       frp1 = 0._kind_phys
+    endif
+    !END INITIALIZATION OF LOCAL CHEMICAL SPECIES.
+#else
+    do ic = 1,nchem
+       vd1(ic) = 0._kind_phys
+       do k = kts,kte
+          chem1(k,ic) = 0._kind_phys
+       enddo
+    enddo
+    emis_ant_no1 = 0._kind_phys
+    frp1 = 0._kind_phys
+#endif
+    do ic = 1,nchem
+#else
 #if(WRF_CHEM == 1)
     do ic = 1,nchem
        vd1(ic) = vdep(i,ic)
@@ -671,9 +774,19 @@
     frp1 = 0._kind_phys
 #endif
     do ic = 1,nchem
+#endif
+#ifdef DO_GOCART2G
+       do k = kts,kte
+          dchem1(k,ic) = 0._kind_phys
+#else
        do k = kts,kte+1
+#endif
           s_awchem1(k,ic) = 0._kind_phys
        enddo
+#ifdef DO_GOCART2G
+       k = kte+1
+       s_awchem1(k,ic) = 0._kind_phys
+#endif
     enddo
 !END INITIALIZATION OF LOCAL CHEMICAL SPECIES.
 
@@ -905,7 +1018,11 @@
                 det_u,det_v,                       &
                 !chem/smoke mixing
                 nchem,chem1,s_awchem1,             &
+#ifdef DO_GOCART2G
+                bl_mynn_mixchems,                  &
+#else
                 mix_chem,                          &
+#endif
                 qc_bl1,cldfra_bl1,                 &
                 qc_bl1_old,cldfra_bl1_old,         &
                 flag_qc,flag_qi,                   &
@@ -1028,7 +1145,11 @@
 
     !--- call to subroutine mynn_mix_chem for PBL and tropospheric mixing of
     !    chemical species:
+#ifdef DO_GOCART2G
+    if(bl_mynn_mixchems) then
+#else
     if(mix_chem) then
+#endif
        if(rrfs_sd) then
           call mynn_mix_chem(kts,kte,   &
                     delt,dz1,pblh1,     &
@@ -1040,7 +1161,12 @@
                     s_aw1,s_awchem1,    &
                     emis_ant_no1,       &
                     frp1,rrfs_sd,       &
+#ifdef DO_GOCART2G
+                    enh_mix,smoke_dbg,  &
+                    dchem1)
+#else
                     enh_mix,smoke_dbg)
+#endif
        else
           call mynn_mix_chem(kts,kte,   &
                     delt,dz1,pblh1,     &
@@ -1052,9 +1178,213 @@
                     s_aw1,s_awchem1,    &
                     zero,               &
                     zero,rrfs_sd,       &
+#ifdef DO_GOCART2G
+                    enh_mix,smoke_dbg,  &
+                    dchem1)
+#else
                     enh_mix,smoke_dbg)
+#endif
+       endif
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+       do ic = 1,nchem
+          do k = kts,kte
+             rchemblten(i,k,ic) = dchem1(k,ic)
+          enddo
+       enddo
+#endif
+#endif
+    endif
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+    !directly updates chem3 instead of computing a tendency:
+    !do ic = 1,nchem
+    !  do k = kts,kte
+    !     chem(i,k,ic) = max(1.e-12,chem1(k,ic))
+    !  enddo
+    !enddo
+#endif
+
+
+    !--- computes the exchange coefficients:
+    call retrieve_exchange_coeffs(kts,kte,dfm,dfh,dz1,exch_m1,exch_h1)
+
+
+!-----------------------------------------------------------------------------------------------------------------
+!begin output of 2D variables:
+!-----------------------------------------------------------------------------------------------------------------
+    !output tendencies:
+    do k = kts,kte
+       rublten(i,k)  = du1(k)
+       rvblten(i,k)  = dv1(k)
+       rthblten(i,k) = dth1(k)
+       rqvblten(i,k) = dqv1(k)
+    enddo
+    if(bl_mynn_cloudmix .and. flag_qc) then       
+       do k = kts,kte
+          rqcblten(i,k) = dqc1(k)
+       enddo
+    endif
+    if(bl_mynn_cloudmix .and. flag_qi) then
+       do k = kts,kte
+         rqiblten(i,k) = dqi1(k)
+       enddo
+    endif
+    if(bl_mynn_cloudmix .and. flag_qs) then
+       do k = kts,kte
+         rqsblten(i,k) = dqs1(k)
+       enddo
+    endif
+    if(bl_mynn_cloudmix .and. bl_mynn_mixscalars .and. flag_qnc) then
+       do k = kts,kte
+          rqncblten(i,k) = dqnc1(k)
+       enddo
+    endif
+    if(bl_mynn_cloudmix .and. bl_mynn_mixscalars .and. flag_qni) then
+       do k = kts,kte
+          rqniblten(i,k) = dqni1(k)
+       enddo
+    endif
+    if(bl_mynn_cloudmix .and. bl_mynn_mixscalars .and. flag_qnifa) then
+       do k = kts,kte
+          rqnifablten(i,k) = dqnifa1(k)
+       enddo
+    endif
+    if(bl_mynn_cloudmix .and. bl_mynn_mixscalars .and. flag_qnwfa) then
+       do k = kts,kte
+          rqnwfablten(i,k) = dqnwfa1(k)
+       enddo
+    endif
+    if(bl_mynn_cloudmix .and. bl_mynn_mixscalars .and. flag_qnbca) then
+       do k = kts,kte
+          rqnbcablten(i,k) = dqnbca1(k)
+       enddo
+    endif
+    do k = kts,kte
+       rqozblten(i,k) = 0._kind_phys
+    enddo
+
+    !inout arrays:
+    kpbl(i)       = kpbl1
+    ktop_plume(i) = ktop_plume1
+
+    pblh(i)  = pblh1
+
+    do k = kts,kte
+       cldfra_bl(i,k) = cldfra_bl1(k)
+       qc_bl(i,k)     = qc_bl1(k)
+       qi_bl(i,k)     = qi_bl1(k)
+    enddo
+
+    do k = kts,kte
+       el_pbl(i,k)  = el_pbl1(k)
+       qke(i,k)     = qke1(k)
+       qke_adv(i,k) = qke_adv1(k)
+       cov(i,k)     = cov1(k)
+       qsq(i,k)     = qsq1(k)
+       tsq(i,k)     = tsq1(k)
+       sh(i,k)      = sh1(k)
+       sm(i,k)      = sm1(k)
+    enddo
+
+
+    !the TKE budget is now given in m**2/s**-3 (Puhales, 2020):
+    if(present(qwt)   .and. present(qbuoy) .and. present(qshear) .and. &
+       present(qdiss) .and. present(dqke)) then
+       if(bl_mynn_tkebudget) then
+          !lower boundary condtions (using similarity relationships such as the prognostic equation for Qke)
+          k = kts
+          qshear1(k) = 4.*(ust1**3*phi_m/(karman*dz1(k)))-qshear1(k+1) ! staggered
+          qbuoy1(k)  = 4.*(-ust1**3*zet/(karman*dz1(k)))-qbuoy1(k+1)   ! staggered
+
+          !unstaggering shear and buoy and trasnfering all TKE budget to 2D arrays:
+          do k = kts,kte-1
+             qshear(i,k) = 0.5*(qshear1(k) + qshear1(k+1)) ! unstaggering in z
+             qbuoy(i,k)  = 0.5*(qbuoy1(k)  + qbuoy1(k+1))  ! unstaggering in z
+             qwt(i,k)    = qwt1(k)
+             qdiss(i,k)  = qdiss1(k)
+             dqke(i,k)   = (qke1(k)-dqke(i,k))*0.5/delt
+          enddo
+          !upper boundary conditions
+          k = kte
+          qshear(i,k) = 0._kind_phys
+          qbuoy(i,k)  = 0._kind_phys
+          qwt(i,k)    = 0._kind_phys
+          qdiss(i,k)  = 0._kind_phys
+          dqke(i,k)   = 0._kind_phys
+       else
+          do k = kts,kte
+             qshear(i,k) = 0._kind_phys
+             qbuoy(i,k)  = 0._kind_phys
+             qwt(i,k)    = 0._kind_phys
+             qdiss(i,k)  = 0._kind_phys
+             dqke(i,k)   = 0._kind_phys
+          enddo
        endif
     endif
+
+
+    !optional inout arrays for updraft/downdraft properties:
+    if(bl_mynn_edmf .and. bl_mynn_output) then
+       do k = kts,kte
+          edmf_a(i,k)   = edmf_a1(k)
+          edmf_w(i,k)   = edmf_w1(k)
+          edmf_qt(i,k)  = edmf_qt1(k)
+          edmf_thl(i,k) = edmf_thl1(k)
+          edmf_ent(i,k) = edmf_ent1(k)
+          edmf_qc(i,k)  = edmf_qc1(k)
+          sub_thl(i,k)  = sub_thl1(k)
+          sub_sqv(i,k)  = sub_sqv1(k)
+          det_thl(i,k)  = det_thl1(k)
+          det_sqv(i,k)  = det_sqv1(k)
+       enddo
+    else
+       do k = kts,kte
+          edmf_a(i,k)   = 0._kind_phys
+          edmf_w(i,k)   = 0._kind_phys
+          edmf_qt(i,k)  = 0._kind_phys
+          edmf_thl(i,k) = 0._kind_phys
+          edmf_ent(i,k) = 0._kind_phys
+          edmf_qc(i,k)  = 0._kind_phys
+          sub_thl(i,k)  = 0._kind_phys
+          sub_sqv(i,k)  = 0._kind_phys
+          det_thl(i,k)  = 0._kind_phys
+          det_sqv(i,k)  = 0._kind_phys
+       enddo
+    endif
+    if(bl_mynn_edmf_dd .and. bl_mynn_output) then
+       if(present(edmf_a_dd)   .and. present(edmf_w_dd)   .and. present(edmf_qt_dd) .and. &
+          present(edmf_thl_dd) .and. present(edmf_ent_dd) .and. present(edmf_qc_dd)) then
+          do k = kts,kte
+             edmf_a_dd(i,k)   = edmf_a_dd1(k)
+             edmf_w_dd(i,k)   = edmf_w_dd1(k)
+             edmf_qt_dd(i,k)  = edmf_qt_dd1(k)
+             edmf_thl_dd(i,k) = edmf_thl_dd1(k)
+             edmf_ent_dd(i,k) = edmf_ent_dd1(k)
+             edmf_qc_dd(i,k)  = edmf_qc_dd1(k)
+          enddo
+       endif
+    endif
+
+    !output arrays:
+    maxwidth(i)   = maxwidth1
+    maxmf(i)      = maxmf1
+    ztop_plume(i) = ztop_plume1
+
+    do k = kts,kte
+       exch_h(i,k) = exch_h1(k)
+       exch_m(i,k) = exch_m1(k)
+    enddo
+
+ enddo
+
+ end subroutine bl_mynn_run
+
+!=================================================================================================================
+ end module bl_mynn
+!=================================================================================================================
+
+#else
 #if(WRF == 1)
     !directly updates chem3 instead of computing a tendency:
     do ic = 1,nchem
@@ -1242,3 +1572,5 @@
 !=================================================================================================================
  end module bl_mynn
 !=================================================================================================================
+
+#endif

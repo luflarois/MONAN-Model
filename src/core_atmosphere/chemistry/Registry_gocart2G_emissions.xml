@@ -1,0 +1,213 @@
+<!-- ========================================================================================================== -->
+<!-- MAIN GOCART2G REGISTRY FOR ANTHROPOGENIC, BIOMASS BURNING, AND BIOGENIC EMISSIONS                          -->
+<!-- ========================================================================================================== -->
+
+ <var_struct name="anth_emissions" time_levs="1">
+
+      <var name="bc_anth_less100m" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic emission in levels less than 100 m from non-energy sectors"/>
+
+      <var name="bc_anth_less500m" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic emission in levels less 500 m from energy sectors"/>
+
+      <var name="bc_anth_biofuel" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic biofuel emission"/>
+
+      <var name="bc_anth_ship" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic emission from ships"/>
+
+      <var name="bc_anth_aviation_lto" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic emission from landing/take off of aircrafts"/>
+
+      <var name="bc_anth_aviation_cds" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic emission from clim/descent of aircrafts"/>
+
+      <var name="bc_anth_aviation_crs" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic emission from cruising altitude of aircrafts"/>
+
+      <var name="bc_anth_aircraft" type="real" dimensions="nVertLevels nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic emission from aircrafts"/>
+
+      <var name="br_anth_biofuel" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Brown carbon anthropogenic biofuel emission"/>
+
+      <var name="oc_anth_less100m" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic emission in levels less than 100 m from non-energy sectors"/>
+
+      <var name="oc_anth_less500m" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic emission in levels less 500 m from energy sectors"/>
+
+      <var name="oc_anth_biofuel" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic biofuel emission"/>
+
+      <var name="oc_anth_ship" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic emission from ships"/>
+
+      <var name="oc_anth_aviation_lto" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic emission from landing/take off of aircrafts"/>
+
+      <var name="oc_anth_aviation_cds" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic emission from clim/descent of aircrafts"/>
+
+      <var name="oc_anth_aviation_crs" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic emission from cruising altitude of aircrafts"/>
+
+      <var name="oc_anth_aircraft" type="real" dimensions="nVertLevels nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic emission from aircrafts"/>
+
+      <var name="nh3_anth_ag" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia anthropogenic emission from agriculture sector"/>
+
+      <var name="nh3_anth_bb" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia anthropogenic emission from biomass burning"/>
+
+      <var name="nh3_anth_en" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia anthropogenic emission from energy sector"/>
+
+      <var name="nh3_anth_in" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia anthropogenic emission from industry sector"/>
+
+      <var name="nh3_anth_oc" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia anthropogenic emission from oceans"/>
+
+      <var name="nh3_anth_re" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia anthropogenic emission from residential sector"/>
+
+      <var name="nh3_anth_tr" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia anthropogenic emission from transportation sector"/>
+
+      <var name="su_anth_less100m" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Sulfate anthropogenic emission in levels less than 100 m from non-energy sectors"/>
+
+      <var name="su_anth_less500m" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Sulfate anthropogenic emission in levels less 500 m from energy sectors"/>
+
+      <var name="su_anth_shipso2" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Sulfur dioxide anthropogenic emission from ships"/>
+
+      <var name="su_anth_shipso4" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Sulfate anthropogenic emission from ships"/>
+
+      <var name="su_anth_aviation_lto" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Sulfate anthropogenic emission from landing/take off of aircrafts"/>
+
+      <var name="su_anth_aviation_cds" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Sulfate anthropogenic emission from clim/descent of aircrafts"/>
+
+      <var name="su_anth_aviation_crs" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Sulfate anthropogenic emission from cruising altitude of aircrafts"/>
+
+      <var name="su_anth_aircraft" type="real" dimensions="nVertLevels nCells Time"  units="kg m^{-2} s^{-1}"
+           description="Sulfate anthropogenic emission from aircrafts"/>
+
+      <var name="su_dmso_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Dimethyl sulfide emission over oceans"/>
+
+      <var name="co_anth_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Carbon monoxide anthropogenic emission"/>
+
+      <var name="iso_anth_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Isoprene anthropogenic emission"/>
+
+      <var name="mnt_anth_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Monoterpenes anthropogenic emission"/>
+
+ </var_struct>
+
+
+ <var_struct name="biob_emissions" time_levs="1">
+
+      <var name="bc_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Black carbon hydrophobic biomass burning emission"/>
+
+      <var name="oc_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Organic carbon hydrophobic biomass burning emission"/>
+
+      <var name="ni_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Nitrate biomass burning emission"/>
+
+      <var name="su_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Sulfate biomass burning emission"/>
+
+      <var name="co_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Carbon monoxide biomass burning emission"/>
+
+      <var name="iso_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Isoprene biomass burning emission"/>
+
+      <var name="mnt_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Other monoterpenes biomass burning emission"/>
+
+
+      <!-- RELACS / FINN gas-phase biomass burning species (stream biob_relacs_emissions) -->
+
+      <var name="no2_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Nitrogen dioxide (FINN NO2) biomass burning emission (interpolated to model time)"/>
+
+      <var name="no_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Nitric oxide (RELACS NO) biomass burning emission (interpolated to model time)"/>
+
+      <var name="ch4_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Methane (RELACS CH4) biomass burning emission (interpolated to model time)"/>
+
+      <var name="eth_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Ethane (RELACS ETH) biomass burning emission (interpolated to model time)"/>
+
+      <var name="alka_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Alkanes (RELACS ALKA = C3H8 + BIGALK) biomass burning emission (interpolated to model time)"/>
+
+      <var name="alke_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Alkenes (RELACS ALKE = C2H4 + C3H6 + BIGENE) biomass burning emission (interpolated to model time)"/>
+
+      <var name="bio_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Biogenic VOCs (RELACS BIO = ISOP + APIN + BPIN + LIMON + MYRC) biomass burning emission (interpolated to model time)"/>
+
+      <var name="aro_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Aromatics (RELACS ARO) biomass burning emission (interpolated to model time)"/>
+
+      <var name="hcho_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Formaldehyde (RELACS HCHO) biomass burning emission (interpolated to model time)"/>
+
+      <var name="ald_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Higher aldehydes (RELACS ALD = CH3CHO + GLYALD) biomass burning emission (interpolated to model time)"/>
+
+      <var name="ket_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Ketones (RELACS KET = CH3COCH3 + MEK + HYAC) biomass burning emission (interpolated to model time)"/>
+
+      <var name="ora1_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Formic acid (RELACS ORA1) biomass burning emission (interpolated to model time)"/>
+
+      <var name="ora2_biob_em" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Acetic acid (RELACS ORA2) biomass burning emission (interpolated to model time)"/>
+
+
+ </var_struct>
+
+ <var_struct name="biog_emissions" time_levs="1">
+
+      <var name="bc_biog_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon hydrophobic biogenic emission"/>
+
+      <var name="br_biog_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Brown carbon hydrophobic biogenic emission"/>
+
+      <var name="oc_biog_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon hydrophobic biogenic emission"/>
+
+      <var name="co_biog_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Carbon monoxide biogenic emission"/>
+
+      <var name="iso_biog_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Isoprene biogenic emission"/>
+
+      <var name="mnt_biog_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Monoterpenes biogenic emission"/>
+
+      <var name="mnta_biog_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Alpha-pinene biogenic emission"/>
+
+      <var name="mntb_biog_em" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Beta-pinene biogenic emission"/>
+
+ </var_struct>
+

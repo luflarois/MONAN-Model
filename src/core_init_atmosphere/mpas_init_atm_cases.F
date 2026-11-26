@@ -24,6 +24,29 @@ module init_atm_cases
    use mpas_atmphys_functions
    use mpas_atmphys_initialize_real
    use mpas_log, only : mpas_log_write
+#ifdef DO_GOCART2G
+
+#ifdef DO_PRM
+   !Enable use of the module that initializes the PRM input variables (jpereira20260331)
+   use mpas_chemistry_init_plumerisemodel_lowbc,only: init_plumerisemodel_lowbc
+#endif
+
+#ifdef DO_GOCART2G
+   use mpas_chemistry_init_gocart2G_climatology,only: init_gocart2G_climatology
+   use mpas_chemistry_init_gocart2G_emissions,only: init_anth_emissions_bc,         &
+                                                    init_anth_emissions_co,         &
+                                                    init_anth_emissions_oc,         &
+                                                    init_anth_emissions_nh3,        &
+                                                    init_anth_emissions_su,         &
+                                                    init_anth_emissions_iso,        &
+                                                    init_anth_emissions_mnt,        &
+                                                    init_biomass_burning_emissions, &
+                                                    init_biog_emissions
+   use mpas_chemistry_init_gocart2G_interp,only: init_gocart2G_aerosols
+   use mpas_chemistry_init_gocart2G_lbcs,only  : init_gocart2G_aerosols_lbcs
+   use mpas_chemistry_init_gocart2G_static,only: init_gocart2G_static
+#endif
+#endif
 
    ! Added only clause to keep xlf90 from getting confused from the overloaded abs intrinsic in mpas_timekeeping
    use mpas_timekeeping !, only: MPAS_Time_type, MPAS_TimeInterval_type, MPAS_Clock_type, &
@@ -69,6 +92,33 @@ module init_atm_cases
       logical, pointer :: config_native_gwd_gsl_static
       logical, pointer :: config_met_interp
       logical, pointer :: config_blend_bdy_terrain
+#ifdef DO_GOCART2G
+
+#ifdef DO_PRM
+      !Pointers controlling PRM initialization and accessing Fire Size/FRP pools (jpereira20260331)
+      logical, pointer :: config_init_bburnPRM
+      type (mpas_pool_type), pointer :: FINN_biob_prm_lowbc
+      type (mpas_pool_type), pointer :: biob_prm_lowbc
+#endif
+
+#ifdef DO_GOCART2G
+      logical, pointer :: config_gocart2G_ANTHemis
+      logical, pointer :: config_gocart2G_BIOBemis
+      logical, pointer :: config_gocart2G_BIOGemis
+      logical, pointer :: config_gocart2G_clim
+      logical, pointer :: config_gocart2G_interp
+      logical, pointer :: config_gocart2G_static
+
+      type (mpas_pool_type), pointer :: CAMS_anth_emissions
+      type (mpas_pool_type), pointer :: CAMS_biog_emissions
+      type (mpas_pool_type), pointer :: FINN_biob_emissions
+      type (mpas_pool_type), pointer :: anth_emissions
+      type (mpas_pool_type), pointer :: biob_emissions
+      type (mpas_pool_type), pointer :: biog_emissions
+      type (mpas_pool_type), pointer :: gocart2G_backgrounds
+      type (mpas_pool_type), pointer :: gocart2G_met
+#endif
+#endif
       character (len=StrKIND), pointer :: config_start_time
       character (len=StrKIND), pointer :: config_met_prefix
       character (len=StrKIND), pointer :: config_specified_zeta_levels
@@ -283,6 +333,95 @@ module init_atm_cases
             block_ptr => block_ptr % next
          end do
 
+#ifdef DO_GOCART2G
+
+#ifdef DO_PRM
+         !Initialization of PRM input variables - Fire Size and FRP (jpereira20260331)
+         block_ptr => domain % blocklist
+         do while (associated(block_ptr))
+
+            call mpas_pool_get_config(block_ptr%configs,'config_init_bburnPRM',config_init_bburnPRM)
+
+            if(config_init_bburnPRM) then
+               call mpas_pool_get_subpool(block_ptr%structs,'mesh',mesh)
+               call mpas_pool_get_subpool(block_ptr%structs,'FINN_biob_prm_lowbc',FINN_biob_prm_lowbc)
+               call mpas_pool_get_subpool(block_ptr%structs,'biob_prm_lowbc', biob_prm_lowbc)
+               call init_plumerisemodel_lowbc(domain%clock,stream_manager,mesh,FINN_biob_prm_lowbc, biob_prm_lowbc)
+            endif
+
+         block_ptr => block_ptr % next
+         end do
+#endif
+
+
+#ifdef DO_GOCART2G
+         block_ptr => domain % blocklist
+         do while (associated(block_ptr))
+
+            call mpas_pool_get_config(block_ptr%configs,'config_gocart2G_ANTHemis',config_gocart2G_ANTHemis)
+            call mpas_pool_get_config(block_ptr%configs,'config_gocart2G_BIOBemis',config_gocart2G_BIOBemis)
+            call mpas_pool_get_config(block_ptr%configs,'config_gocart2G_BIOGemis',config_gocart2G_BIOGemis)
+            call mpas_pool_get_config(block_ptr%configs,'config_gocart2G_clim'    ,config_gocart2G_clim)
+            call mpas_pool_get_config(block_ptr%configs,'config_gocart2G_interp'  ,config_gocart2G_interp)
+            call mpas_pool_get_config(block_ptr%configs,'config_gocart2G_static'  ,config_gocart2G_static)
+
+            !interpolation of climatological fields:
+            if(config_gocart2G_clim) then
+               call mpas_pool_get_subpool(block_ptr%structs,'mesh',mesh)
+               call mpas_pool_get_subpool(block_ptr%structs,'diag',diag)
+               call mpas_pool_get_subpool(block_ptr%structs,'gocart2G_met',gocart2G_met)
+               call mpas_pool_get_subpool(block_ptr%structs,'gocart2G_backgrounds',gocart2G_backgrounds)
+               call init_gocart2G_climatology(block_ptr,block_ptr%configs,mesh,diag,gocart2G_met,gocart2G_backgrounds)
+            endif
+
+            !interpolation of first-guess gocart2G aerosols:
+            if(config_gocart2G_interp) then
+               call mpas_pool_get_subpool(block_ptr%structs,'mesh' ,mesh )
+               call mpas_pool_get_subpool(block_ptr%structs,'fg'   ,fg   )
+               call mpas_pool_get_subpool(block_ptr%structs,'diag' ,diag )
+               call mpas_pool_get_subpool(block_ptr%structs,'state',state)
+               call mpas_pool_get_subpool(block_ptr%structs,'gocart2G_backgrounds',gocart2G_backgrounds)
+               call init_gocart2G_aerosols(block_ptr%configs,mesh,fg,diag,state,gocart2G_backgrounds)
+            endif
+
+            !interpolation of static fields:
+            if(config_gocart2G_static) then
+               call mpas_pool_get_subpool(block_ptr%structs,'mesh',mesh)
+               call init_gocart2G_static(block_ptr%configs,mesh)
+            endif
+
+            if(config_gocart2G_ANTHemis) then
+               call mpas_pool_get_subpool(block_ptr%structs,'mesh',mesh)
+               call mpas_pool_get_subpool(block_ptr%structs,'CAMS_anth_emissions',CAMS_anth_emissions)
+               call mpas_pool_get_subpool(block_ptr%structs,'anth_emissions',anth_emissions)
+               call init_anth_emissions_bc(domain%clock,stream_manager,mesh,CAMS_anth_emissions,anth_emissions)
+               call init_anth_emissions_oc(domain%clock,stream_manager,mesh,CAMS_anth_emissions,anth_emissions)
+               call init_anth_emissions_nh3(domain%clock,stream_manager,mesh,CAMS_anth_emissions,anth_emissions)
+               call init_anth_emissions_su(domain%clock,stream_manager,mesh,CAMS_anth_emissions,anth_emissions)
+               call init_anth_emissions_co(domain%clock,stream_manager,mesh,CAMS_anth_emissions,anth_emissions)
+               call init_anth_emissions_iso(domain%clock,stream_manager,mesh,CAMS_anth_emissions,anth_emissions)
+               call init_anth_emissions_mnt(domain%clock,stream_manager,mesh,CAMS_anth_emissions,anth_emissions)
+            endif
+
+            if(config_gocart2G_BIOBemis) then
+               call mpas_pool_get_subpool(block_ptr%structs,'mesh',mesh)
+               call mpas_pool_get_subpool(block_ptr%structs,'FINN_biob_emissions',FINN_biob_emissions)
+               call mpas_pool_get_subpool(block_ptr%structs,'biob_emissions',biob_emissions)
+               call init_biomass_burning_emissions(domain%clock,stream_manager,mesh,FINN_biob_emissions,biob_emissions)
+            endif
+
+            if(config_gocart2G_BIOGemis) then
+               call mpas_pool_get_subpool(block_ptr%structs,'mesh',mesh)
+               call mpas_pool_get_subpool(block_ptr%structs,'CAMS_biog_emissions',CAMS_biog_emissions)
+               call mpas_pool_get_subpool(block_ptr%structs,'biog_emissions',biog_emissions)
+               call init_biog_emissions(domain%clock,stream_manager,mesh,CAMS_biog_emissions,biog_emissions)
+            endif
+
+            block_ptr => block_ptr % next
+         end do
+#endif
+
+#endif
       else if (config_init_case == 8 ) then
 
          call mpas_log_write('real-data surface (SST) update test case ')
@@ -363,6 +502,12 @@ module init_atm_cases
 
                call mpas_get_time(start_time, dateTimeString=timeStart)
                call init_atm_thompson_aerosols_lbc(timeString, timeStart, block_ptr, mesh, diag, lbc_state)
+#ifdef DO_GOCART2G
+
+#ifdef DO_GOCART2G
+               call init_gocart2G_aerosols_lbcs(timeString, timeStart, block_ptr % configs, mesh, fg, diag, lbc_state)
+#endif
+#endif
 
                block_ptr => block_ptr % next
             end do
@@ -6236,6 +6381,9 @@ call mpas_log_write('Done with soil consistency check')
       use mpas_dmpar, only : mpas_dmpar_exch_halo_field, mpas_dmpar_min_real, mpas_dmpar_max_real
       use mpas_stream_manager, only : MPAS_stream_mgr_stream_exists, MPAS_stream_mgr_read
       use mpas_derived_types, only : MPAS_STREAM_MGR_NOERR
+#ifdef DO_GOCART2G
+      use mpas_vector_operations, only : mpas_initialize_vectors
+#endif
 
       implicit none
 
@@ -6405,6 +6553,15 @@ call mpas_log_write('Done with soil consistency check')
       !
       call atm_initialize_advection_rk(mesh, nCells, nEdges, maxEdges, on_a_sphere, sphere_radius)
       call atm_initialize_deformation_weights(mesh, nCells, on_a_sphere, sphere_radius)
+#ifdef DO_GOCART2G
+
+
+      !
+      ! Compute edgeNormalVectors, cellTangentPlane, and localVerticalUnitVectors
+      ! (NB: these are the same fields computed by the mpas_rbf_interp_initialize routine)
+      !
+      call mpas_initialize_vectors(mesh)
+#endif
 
 
       !

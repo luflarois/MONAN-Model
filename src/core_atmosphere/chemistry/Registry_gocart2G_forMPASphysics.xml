@@ -1,0 +1,454 @@
+<!-- ========================================================================================================== -->
+<!-- GOCART-2G INTERACTIONS WITH PHYSICS:                                                                       -->
+<!-- ========================================================================================================== -->
+
+ <dims>
+
+      <dim name="nbndLW" definition="16"
+           description="The number of spectral intervals in the RRTMG longwave radiation code"/>
+
+      <dim name="nbndSW" definition="14"
+           description="The number of spectral intervals in the RRTMG shortwave radiation code"/>
+
+      <dim name="kDepLevels" definition="1"
+           description="The number of vertical layers where dry deposition occurs"/>
+
+ </dims>
+
+
+ <var_struct name="diag_physics" time_levs="1">
+
+      <var_array name="bl_drydepv" type="real" dimensions="kDepLevels nCells Time">
+           <var name="depv_qbcphobic" array_group="gocart2G_bl" units="m s^{-1}"
+                description="BCPHOBIC - dry deposition vertical velocity of hydrophobic black carbon"/>
+
+           <var name="depv_qbcphilic" array_group="gocart2G_bl" units="m s^{-1}"
+                description="BCPHILIC - dry deposition vertical velocity of hydrophilic black carbon"/>
+
+           <var name="depv_qbrphobic" array_group="gocart2G_bl" units="m s^{-1}"
+                description="BRPHOBIC - dry deposition vertical velocity of hydrophobic brown carbon"/>
+
+           <var name="depv_qbrphilic" array_group="gocart2G_bl" units="m s^{-1}"
+                description="BCPHILIC - dry deposition vertical velocity of hydrophilic brown carbon"/>
+
+           <var name="depv_qocphobic" array_group="gocart2G_bl" units="m s^{-1}"
+                description="OCPHOBIC - dry deposition vertical velocity of hydrophobic organic carbon"/>
+
+           <var name="depv_qocphilic" array_group="gocart2G_bl" units="m s^{-1}"
+                description="OCPHILIC - dry deposition vertical velocity of hydrophilic organic carbon"/>
+
+           <var name="depv_qdust1" array_group="gocart2G_bl" units="m s^{-1}"
+                description="DU001 - dry deposition vertical velocity of mineral dust size bin 1"/>
+
+           <var name="depv_qdust2" array_group="gocart2G_bl" units="m s^{-1}"
+                description="DU002 - dry deposition vertical velocity of mineral dust size bin 2"/>
+
+           <var name="depv_qdust3" array_group="gocart2G_bl" units="m s^{-1}"
+                description="DU003 - dry deposition vertical velocity of mineral dust size bin 3"/>
+
+           <var name="depv_qdust4" array_group="gocart2G_bl" units="m s^{-1}"
+                description="DU004 - dry deposition vertical velocity of mineral dust size bin 4"/>
+
+           <var name="depv_qdust5" array_group="gocart2G_bl" units="m s^{-1}"
+                description="DU005 - dry deposition vertical velocity of mineral dust size bin 5"/>
+
+           <var name="depv_qni1" array_group="gocart2G_bl" units="m s^{-1}"
+                description="NI001 - dry deposition vertical velocity of nitrate size bin 1"/>
+
+           <var name="depv_qni2" array_group="gocart2G_bl" units="m s^{-1}"
+                description="NI002 - dry deposition vertical velocity of nitrate size bin 2"/>
+
+           <var name="depv_qni3" array_group="gocart2G_bl" units="m s^{-1}"
+                description="NI003 - dry deposition vertical velocity of nitrate size bin 3"/>
+
+           <var name="depv_qso2" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SO2 - dry deposition vertical velocity of sulfur dioxide"/>
+
+           <var name="depv_qso2v" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SO2v - dry deposition vertical velocity of sulfur dioxide (volcanic)"/>
+
+           <var name="depv_qso4" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SO4 - dry deposition vertical velocity of sulfate"/>
+
+           <var name="depv_qso4v" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SO4v - dry deposition vertical velocity of sulfate (volcanic)"/>
+
+           <var name="depv_qseas1" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SEAS1 - dry deposition vertical velocity of sea-salt size bin 1"/>
+
+           <var name="depv_qseas2" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SEAS2 - dry deposition vertical velocity of sea-salt size bin 2"/>
+
+           <var name="depv_qseas3" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SEAS3 - dry deposition vertical velocity of sea-salt size bin 3"/>
+
+           <var name="depv_qseas4" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SEAS4 - dry deposition vertical velocity of sea-salt size bin 4"/>
+
+           <var name="depv_qseas5" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SEAS5 - dry deposition vertical velocity of sea-salt size bin 5"/>
+
+           <var name="depv_qdms" array_group="gocart2G_bl" units="m s^{-1}"
+                description="DMS - dry deposition vertical velocity of dimethyl sulfide"/>
+
+           <var name="depv_qmsa" array_group="gocart2G_bl" units="m s^{-1}"
+                description="MSA - dry deposition vertical velocity of methanesulfonic acid"/>
+
+           <var name="depv_qnh3" array_group="gocart2G_bl" units="m s^{-1}"
+                description="NH3 - dry deposition vertical velocity of ammonia"/>
+
+           <var name="depv_qnh4a" array_group="gocart2G_bl" units="m s^{-1}"
+                description="NH4a - dry deposition vertical velocity of ammonium ion"/>
+
+           <var name="depv_qsoapa" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SOAPa - dry deposition vertical velocity of lumped anthropogenic SOA precursor"/>
+
+           <var name="depv_qsoapbb" array_group="gocart2G_bl" units="m s^{-1}"
+                description="SOAPbb - dry deposition vertical velocity of lumped biomass SOA precursor"/>
+
+           <var name="depv_qsoapbg" array_group="gocart2G_bl" units="kg kg^{-1}"
+                description="SOAPbg - tendency of lumped biogenic SOA precursor due to PBL and free-tropospheric mixing"/>
+      </var_array>
+
+      <var name="tauaer_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Aerosol optical depth for the RRTMG longwave radiation code"/>
+
+      <var name="ssaaer_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Aerosol single scattering albedo for the RRTMG longwave radiation code"/>
+
+      <var name="asyaer_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Aerosol asymmetry factor for the RRTMG longwave radiation code"/>
+
+      <var name="tauaer_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Aerosol optical depth for the RRTMG shortwave radiation code"/>
+
+      <var name="ssaaer_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Aerosol single scattering albedo for the RRTMG shortwave radiation code"/>
+
+      <var name="asyaer_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Aerosol asymmetry factor for the RRTMG shortwave radiation code"/>
+
+      <var name="bctau_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Black carbon aerosol optical depth for the RRTMG longwave radiation code"/>
+
+      <var name="bcssa_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Black carbon aerosol single scattering albedo for the RRTMG longwave radiation code"/>
+
+      <var name="bcasy_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Black carbon aerosol asymmetry factor for the RRTMG longwave radiation code"/>
+
+      <var name="bctau_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Black carbon aerosol optical depth for the RRTMG shortwave radiation code"/>
+
+      <var name="bcssa_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Black carbon aerosol single scattering albedo for the RRTMG shortwave radiation code"/>
+
+      <var name="bcasy_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Black carbon aerosol asymmetry factor for the RRTMG shortwave radiation code"/>
+
+      <var name="brtau_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Brown carbon aerosol optical depth for the RRTMG longwave radiation code"/>
+
+      <var name="brssa_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Brown carbon aerosol single scattering albedo for the RRTMG longwave radiation code"/>
+
+      <var name="brasy_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Brown carbon aerosol asymmetry factor for the RRTMG longwave radiation code"/>
+
+      <var name="brtau_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Brown carbon aerosol optical depth for the RRTMG shortwave radiation code"/>
+
+      <var name="brssa_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Brown carbon aerosol single scattering albedo for the RRTMG shortwave radiation code"/>
+
+      <var name="brasy_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Brown carbon aerosol asymmetry factor for the RRTMG shortwave radiation code"/>
+
+      <var name="octau_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Organic carbon aerosol optical depth for the RRTMG longwave radiation code"/>
+
+      <var name="ocssa_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Organic carbon aerosol single scattering albedo for the RRTMG longwave radiation code"/>
+
+      <var name="ocasy_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Organic carbon aerosol asymmetry factor for the RRTMG longwave radiation code"/>
+
+      <var name="octau_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Organic carbon aerosol optical depth for the RRTMG shortwave radiation code"/>
+
+      <var name="ocssa_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Organic carbon aerosol single scattering albedo for the RRTMG shortwave radiation code"/>
+
+      <var name="ocasy_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Organic carbon aerosol asymmetry factor for the RRTMG shortwave radiation code"/>
+
+      <var name="dutau_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Mineral dust aerosol optical depth for the RRTMG longwave radiation code"/>
+
+      <var name="dussa_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Mineral dust aerosol single scattering albedo for the RRTMG longwave radiation code"/>
+
+      <var name="duasy_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Mineral dust aerosol asymmetry factor for the RRTMG longwave radiation code"/>
+
+      <var name="dutau_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Mineral dust aerosol optical depth for the RRTMG shortwave radiation code"/>
+
+      <var name="dussa_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Mineral dust aerosol single scattering albedo for the RRTMG shortwave radiation code"/>
+
+      <var name="duasy_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Mineral dust aerosol asymmetry factor for the RRTMG shortwave radiation code"/>
+
+      <var name="nitau_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Nitrate aerosol optical depth for the RRTMG longwave radiation code"/>
+
+      <var name="nissa_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Nitrate aerosol single scattering albedo for the RRTMG longwave radiation code"/>
+
+      <var name="niasy_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Nitrate aerosol asymmetry factor for the RRTMG longwave radiation code"/>
+
+      <var name="nitau_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Nitrate aerosol optical depth for the RRTMG shortwave radiation code"/>
+
+      <var name="nissa_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Nitrate aerosol single scattering albedo for the RRTMG shortwave radiation code"/>
+
+      <var name="niasy_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Nitrate aerosol asymmetry factor for the RRTMG shortwave radiation code"/>
+
+      <var name="sstau_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Sea salt aerosol optical depth for the RRTMG longwave radiation code"/>
+
+      <var name="ssssa_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Sea salt aerosol single scattering albedo for the RRTMG longwave radiation code"/>
+
+      <var name="ssasy_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Sea salt aerosol asymmetry factor for the RRTMG longwave radiation code"/>
+
+      <var name="sstau_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Sea salt aerosol optical depth for the RRTMG shortwave radiation code"/>
+
+      <var name="ssssa_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Sea salt aerosol single scattering albedo for the RRTMG shortwave radiation code"/>
+
+      <var name="ssasy_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Sea salt aerosol asymmetry factor for the RRTMG shortwave radiation code"/>
+
+      <var name="sutau_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Sulfate aerosol optical depth for the RRTMG longwave radiation code"/>
+
+      <var name="sussa_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Sulfate aerosol single scattering albedo for the RRTMG longwave radiation code"/>
+
+      <var name="suasy_lw" type="real" dimensions="nbndLW nVertLevels nCells Time" units="dimensionless"
+           description="Sulfate aerosol asymmetry factor for the RRTMG longwave radiation code"/>
+
+      <var name="sutau_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Sulfate aerosol optical depth for the RRTMG shortwave radiation code"/>
+
+      <var name="sussa_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Sulfate aerosol single scattering albedo for the RRTMG shortwave radiation code"/>
+
+      <var name="suasy_sw" type="real" dimensions="nbndSW nVertLevels nCells Time" units="dimensionless"
+           description="Sulfate aerosol asymmetry factor for the RRTMG shortwave radiation code"/>
+
+      <var name="gocart2G_nwfa" type="real" dimensions="nVertLevels nCells Time" units="nb kg^{-1}"
+           description="gocart2G Water-friendly aerosol number concentration"/>
+
+      <var name="gocart2G_nifa" type="real" dimensions="nVertLevels nCells Time" units="nb kg^{-1}"
+           description="gocart2G Ice-friendly aerosol number concentration"/>
+
+ </var_struct>
+
+
+ <var_struct name="tend_physics" time_levs="1">
+
+      <var_array name="bl_chemistry" type="real" dimensions="nVertLevels nCells Time">
+           <var name="bl_qbcphobic" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="BCPHOBIC - tendency of hydrophobic black carbon due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qbcphilic" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="BCPHILIC - tendency of hydrophilic black carbon due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qbrphobic" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="BRPHOBIC - tendency of hydrophobic brown carbon due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qbrphilic" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="BCPHILIC - tendency of hydrophilic brown carbon due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qocphobic" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="OCPHOBIC - tendency of hydrophobic organic carbon due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qocphilic" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="OCPHILIC - tendency of hydrophilic organic carbon due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qdust1" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="DU001 - tendency of mineral dust size bin 1 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qdust2" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="DU002 - tendency of mineral dust size bin 2 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qdust3" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="DU003 - tendency of mineral dust size bin 3 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qdust4" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="DU004 - tendency of mineral dust size bin 4 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qdust5" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="DU005 - tendency of mineral dust size bin 5 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qni1" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="NI001 - tendency of nitrate size bin 1 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qni2" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="NI002 - tendency of nitrate size bin 2 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qni3" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="NI003 - tendency of nitrate size bin 3 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qso2" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SO2 - tendency of sulfur dioxide due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qso2v" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SO2v - tendency of sulfur dioxide (volcanic) due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qso4" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SO4 - tendency of sulfate due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qso4v" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SO4v - tendency of sulfate (volcanic) due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qseas1" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SEAS1 - tendency of sea-salt size bin 1 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qseas2" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SEAS2 - tendency of sea-salt size bin 2 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qseas3" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SEAS3 - tendency of sea-salt size bin 3 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qseas4" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SEAS4 - tendency of sea-salt size bin 4 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qseas5" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SEAS5 - tendency of sea-salt size bin 5 due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qdms" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="DMS - tendency of dimethyl sulfide due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qmsa" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="MSA - tendency of methanesulfonic acid due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qnh3" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="NH3 - tendency of ammonia due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qnh4a" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="NH4a - tendency of ammonium ion due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qsoapa" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SOAPa - tendency of lumped anthropogenic SOA precursor due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qsoapbb" array_group="gocart2G_bl" units="kg kg^{-1} s^{-1}"
+                description="SOAPbb - tendency of lumped biomass SOA precursor due to PBL and free-tropospheric mixing"/>
+
+           <var name="bl_qsoapbg" array_group="gocart2G_bl" units="kg kg^{-1}"
+                description="SOAPbg - tendency of lumped biogenic SOA precursor due to PBL and free-tropospheric mixing"/>
+      </var_array>
+
+      <var_array name="cu_chemistry" type="real" dimensions="nVertLevels nCells Time">
+           <var name="cu_qbcphobic" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="BCPHOBIC - tendency of hydrophobic black carbon due to convective transport and wet scavenging"/>
+
+           <var name="cu_qbcphilic" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="BCPHILIC - tendency of hydrophilic black carbon due to convective transport and wet scavenging"/>
+
+           <var name="cu_qbrphobic" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="BRPHOBIC - tendency of hydrophobic brown carbon due to convective transport and wet scavenging"/>
+
+           <var name="cu_qbrphilic" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="BCPHILIC - tendency of hydrophilic brown carbon due to convective transport and wet scavenging"/>
+
+           <var name="cu_qocphobic" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="OCPHOBIC - tendency of hydrophobic organic carbon due to convective transport and wet scavenging"/>
+
+           <var name="cu_qocphilic" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="OCPHILIC - tendency of hydrophilic organic carbon due to convective transport and wet scavenging"/>
+
+           <var name="cu_qdust1" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="DU001 - tendency of mineral dust size bin 1 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qdust2" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="DU002 - tendency of mineral dust size bin 2 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qdust3" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="DU003 - tendency of mineral dust size bin 3 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qdust4" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="DU004 - tendency of mineral dust size bin 4 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qdust5" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="DU005 - tendency of mineral dust size bin 5 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qni1" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="NI001 - tendency of nitrate size bin 1 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qni2" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="NI002 - tendency of nitrate size bin 2 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qni3" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="NI003 - tendency of nitrate size bin 3 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qso2" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SO2 - tendency of sulfur dioxide due to convective transport and wet scavenging"/>
+
+           <var name="cu_qso2v" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SO2v - tendency of sulfur dioxide (volcanic) due to convective transport and wet scavenging"/>
+
+           <var name="cu_qso4" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SO4 - tendency of sulfate due to convective transport and wet scavenging"/>
+
+           <var name="cu_qso4v" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SO4v - tendency of sulfate (volcanic) due to convective transport and wet scavenging"/>
+
+           <var name="cu_qseas1" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SEAS1 - tendency of sea-salt size bin 1 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qseas2" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SEAS2 - tendency of sea-salt size bin 2 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qseas3" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SEAS3 - tendency of sea-salt size bin 3 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qseas4" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SEAS4 - tendency of sea-salt size bin 4 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qseas5" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SEAS5 - tendency of sea-salt size bin 5 due to convective transport and wet scavenging"/>
+
+           <var name="cu_qdms" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="DMS - tendency of dimethyl sulfide due to convective transport and wet scavenging"/>
+
+           <var name="cu_qmsa" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="MSA - tendency of methanesulfonic acid due to convective transport and wet scavenging"/>
+
+           <var name="cu_qnh3" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="NH3 - tendency of ammonia due to convective transport and wet scavenging"/>
+
+           <var name="cu_qnh4a" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="NH4a - tendency of ammonium ion due to convective transport and wet scavenging"/>
+
+           <var name="cu_qsoapa" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SOAPa - tendency of lumped anthropogenic SOA precursor due to convective transport and wet scavenging"/>
+
+           <var name="cu_qsoapbb" array_group="gocart2G_cu" units="kg kg^{-1} s^{-1}"
+                description="SOAPbb - tendency of lumped biomass SOA precursor due to convective transport and wet scavenging"/>
+
+           <var name="cu_qsoapbg" array_group="gocart2G_cu" units="kg kg^{-1}"
+                description="SOAPbg - tendency of lumped biogenic SOA precursor due to convective transport and wet scavenging"/>
+      </var_array>
+
+ </var_struct>
+
+

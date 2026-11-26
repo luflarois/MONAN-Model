@@ -22,12 +22,20 @@ OBJS = \
 	module_libmassv.o \
 	module_sprayHFs.o
 
+# GOCART-2G: convective transport/scavenging of the aerosols in the new Tiedtke scheme
+ifeq "$(GOCART2G)" "true"
+OBJS += cu_ntiedtke_ctrans.o
+endif
+
 physics_mmm: $(OBJS)
 
 physics_mmm_lib:
 	ar -ru ./../libphys.a $(OBJS)
 
 # DEPENDENCIES:
+cu_ntiedtke_ctrans.o: \
+	cu_ntiedtke.o
+
 bl_mynn.o: \
 	bl_mynn_subroutines.o
 

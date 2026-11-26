@@ -1,0 +1,113 @@
+<!-- ========================================================================================================== -->
+<!-- MAIN BIOMASS BURNING PLUME RISE MODEL REGISTRY (jpereira20260408):                                         -->
+<!-- ========================================================================================================== -->
+
+
+<!-- ===================== Namelist variables added for Biomass Burning Plume Rise Model  ===================== -->
+
+ <nml_record name="plumerisemodel" in_defaults="true">
+
+                <nml_option name="config_do_bburnPRM" type="logical" default_value="false"
+                     units="-"
+                     description="set to true to apply Plume Rise Model; false otherwise"
+                     possible_values="true or false"/>
+
+                <nml_option name="config_prm_lowbc_interval" type="character" default_value="01_00:00:00"
+                     units="-"
+                     description="time interval between updates to Plume Rise Model input data (Fire Size, FRP)"
+                     possible_values="`DD_HH:MM:SS' or `none'"/>
+
+                <nml_option name="config_prm_interval" type="character" default_value="00_01:00:00"
+                     units="-"
+                     description="time interval between updates to Plume Rise Model"
+                     possible_values="`DD_HH:MM:SS' or `none'"/>
+
+                <nml_option name="config_do_FRP" type="logical" default_value="false"
+                     units="-"
+                     description="set to true to use heat flux calculated from Fire Radiative Power data; false otherwise"
+                     possible_values="true or false"/>
+
+ </nml_record>
+
+
+<!-- ===================== Arrays variables added for Biomass Burning Plume Rise Model  ===================== -->
+
+ <var_struct name="diag_prm" time_levs="1">
+               
+                <var name="k1_injH_bot" type="integer" dimensions="nCells Time" units="unitless"
+                     description="index level of lower plume injection height"/>
+
+                <var name="k2_injH_top" type="integer" dimensions="nCells Time" units="unitless"
+                     description="index level of upper plume injection height"/>
+
+                <var name="injH_bot" type="real" dimensions="nCells Time" units="m above surface"
+                     description="lower plume injection height"/>
+
+                <var name="injH_top" type="real" dimensions="nCells Time" units="m above surface"
+                     description="upper plume injection height"/>
+
+
+
+                <var name="burntarea_bot" type="real" dimensions="nCells Time" units="m^{-2}"
+                     description="Lower Bound of Active Fire Size Calculated by the Plume Rise Model"/>
+
+                <var name="burntarea_top" type="real" dimensions="nCells Time" units="m^{-2}"
+                     description="Upper Bound of Active Fire Size Calculated by the Plume Rise Model"/>
+                
+                <var name="FRP_bot" type="real" dimensions="nCells Time" units="MW"
+                     description="Lower Bound of Fire Radiative Power Calculated by the Plume Rise Model"/>
+                
+                <var name="FRP_top" type="real" dimensions="nCells Time" units="MW"
+                     description="Upper Bound of Fire Radiative Power Calculated by the Plume Rise Model"/>
+
+                <var name="heatflux_bot" type="real" dimensions="nCells Time" units="W m^{-2}"
+                     description="Lower Bound of Heat Flux Calculated by the Plume Rise Model"/>
+
+                <var name="heatflux_top" type="real" dimensions="nCells Time" units="W m^{-2}"
+                     description="Upper Bound of Heat Flux Calculated by the Plume Rise Model"/>
+
+
+  </var_struct>
+
+
+
+<!-- ===================== Streams added for Biomass Burning Plume Rise Model Output  ========================= -->
+
+ <streams>
+
+     <stream name="output_prm" 
+                    type="output" 
+                    filename_template="output_prm.$Y-$M-$D_$h.$m.$s.nc" 
+                    output_interval="3:00:00"
+                    runtime_format="separate_file">
+
+                         <var name="initial_time"/>
+                         <var name="xtime"/>
+                         <var name="Time"/>
+                         
+                         <var name="firesize_avg"/>
+                         <var name="firesize_std"/>
+                         <var name="frp_avg"/>
+                         <var name="frp_std"/>
+
+                         <var name="k1_injH_bot"/>
+                         <var name="k2_injH_top"/>
+                         <var name="injH_bot"/>
+                         <var name="injH_top"/>
+
+                         <var name="burntarea_bot"/>
+                         <var name="burntarea_top"/>
+                         <var name="FRP_bot"/>
+                         <var name="FRP_top"/>
+                         <var name="heatflux_bot"/>
+                         <var name="heatflux_top"/>
+     </stream>
+
+</streams>
+
+
+
+<!-- ===================== Include registry shared between init and atm core  ================================= -->
+#include "Registry_global_bburnPRM.xml"
+<!-- ========================================================================================================== -->
+

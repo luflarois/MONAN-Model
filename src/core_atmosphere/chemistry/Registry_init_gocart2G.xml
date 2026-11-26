@@ -1,0 +1,429 @@
+<!-- ========================================================================================================== -->
+<!-- MAIN GOCART2G INIT REGISTRY:                                                                               -->
+<!-- ========================================================================================================== -->
+
+ <dims>
+
+      <dim name="nDustErosionDim" definition="3"
+           description="The number of erosion layers in the gocart2G dust emission parameterization"/>
+
+      <dim name="nAerLevels" definition="namelist:config_aerosolFG_levels"
+           description="The number of atmospheric levels in the first-guess aerosol data set"/>
+
+      <dim name="nBCKLevels" definition="namelist:config_chems_bck_levels"
+           description="The number of atmospheric levels for the monthly-mean background H2O2, OH, and NO3 fields"/>
+
+ </dims>
+
+
+ <nml_record name="preproc_chemistry" in_defaults="true">
+
+      <nml_option name="config_aerosolFG_prefix" type="character" default_value="MERRA2"
+           units="-"
+           description="Filename prefix of the first guess aerosol data set"
+           possible_values="Any alpha-numeric string"/>
+
+      <nml_option name="config_aerosolFG_levels" type="integer" default_value="72"
+           units="-"
+           description="The number of atmospheric levels in the first guess aerosol data set"
+           possible_values="Positive integer values"/>
+
+      <nml_option name="config_chems_bck_levels" type="integer" default_value="55"
+           units="-"
+           description="The number of atmospheric levels for the monthly-mean background H2O2, OH, and NO3 fields"
+           possible_values="Positive integer values"/>
+
+      <nml_option name="config_gocart2G_ANTHemis" type="logical" default_value="false"
+           units="-"
+           description="Whether to read the anthropogenic surface emissions file"
+           possible_values="true or false"/>
+
+      <nml_option name="config_gocart2G_BIOBemis" type="logical" default_value="false"
+           units="-"
+           description="Whether to read the biomass biurning surface emissions file"
+           possible_values="true or false"/>
+
+      <nml_option name="config_gocart2G_BIOGemis" type="logical" default_value="false"
+           units="-"
+           description="Whether to read the biogenic surface emissions file"
+           possible_values="true or false"/>
+
+      <nml_option name="config_gocart2G_interp" type="logical" default_value="false"
+           units="-"
+           description="Whether to interpolate first-guess aerosol species and emissions from aerosol input data"
+           possible_values="true or false"/>
+
+      <nml_option name="config_gocart2G_clim" type="logical" default_value="false"
+           units="-"
+           description="Whether to interpolate climatological data to run gocart2G (case 7 only)"
+           possible_values="true or false"/>
+
+      <nml_option name="config_gocart2G_static" type="logical" default_value="false"
+           units="-"
+           description="Whether to interpolate erod,clayfrac,and sandfrac WPS static data (case 7 only)"
+           possible_values="true or false"/>
+
+ </nml_record>
+
+
+ <var_struct name="mesh" time_levs="1">
+
+      <var name="erod" type="real" dimensions="nDustErosionDim nCells" units="fraction"
+                description="fraction of erodible surface for use in the gocart2G chemistry"/>
+
+      <var name="clayfrac" type="real" dimensions="nCells" units="fraction"
+                description="fraction of clay soil for use in the gocart2G chemistry"/>
+
+      <var name="sandfrac" type="real" dimensions="nCells" units="fraction"
+                description="fraction of sand soil fraction for use in the gocart2G chemistry"/>
+
+ </var_struct>
+
+
+ <var_struct name="gocart2G_backgrounds" time_levs="1">
+
+      <var name="dms_gocart2G_clim" type="real" dimensions="nMonths nCells" units="nM/L"
+           description="Monthly-mean climatological surface concentration of dimethyl sulfide (DMS) over oceans"/>
+
+      <var name="oh_gocart2G_clim" type="real" dimensions="nMonths nBCKLevels nCells" units="volume mixing ratio"
+           description="Monthly-mean climatological background of hydroxide (OH)"/>
+
+      <var name="h2o2_gocart2G_clim" type="real" dimensions="nMonths nBCKLevels nCells" units="volume mixing ratio"
+           description="Monthly-mean climatological background of hydrogen peroxide (H2O2)"/>
+
+      <var name="no3_gocart2G_clim" type="real" dimensions="nMonths nBCKLevels nCells" units="volume mixing ratio"
+           description="Monthly-mean climatological background of nitrate (NO3)"/>
+
+      <var name="pres_gocart2G_clim" type="real" dimensions="nMonths nBCKLevels nCells" units="Pa"
+           description="Monthly-mean climatological background layer pressure"/>
+
+      <var name="dpres_gocart2G_clim" type="real" dimensions="nMonths nBCKLevels nCells" units="Pa"
+           description="Monthly-mean climatological background layer thickness"/>
+
+      <var name="background_dms" type="real" dimensions="nCells Time" units="nM/L"
+           description="Surface concentration of dimethyl sulfide (DMS) over oceans"/>
+
+      <var name="background_oh" type="real" dimensions="nVertLevels nCells Time" units="volume mixing ratio"
+           description="Background of hydroxide (OH)"/>
+
+      <var name="background_h2o2" type="real" dimensions="nVertLevels nCells Time" units="volume mixing ratio"
+           description="Background of hydrogen peroxide (H2O2)"/>
+
+      <var name="background_no3" type="real" dimensions="nVertLevels nCells Time" units="volume mixing ratio"
+           description="Background of nitrate (NO3)"/>
+
+      <var name="background_hno3" type="real" dimensions="nVertLevels nCells Time" units="volume mixing ratio"
+           description="background of nitric acid (HNO3)"/>
+
+<!-- 20260413_rkumar_start -->
+      <var name="persistent_hno3" type="real" dimensions="nVertLevels nCells Time" units="mole mole^{-1}"
+           description="Persistent HNO3 nudged towards background_HNO3 using config_gocart2G_hno3_tau"/>
+<!-- 20260413_rkumar_end -->
+
+ </var_struct>
+
+
+ <var_struct name="gocart2G_met" time_levs="1">
+
+      <var name="ptrop_gocart2G_clim" type="real" dimensions="nMonths nCells" units="Pa"
+           description="Monthly-mean climatological pressure at tropopause height"/>
+
+      <var name="background_ptrop" type="real" dimensions="nCells Time" units="Pa"
+           description="Pressure at tropopause height"/>
+
+ </var_struct>
+
+
+ <var_struct name="fg" time_levs="1">
+
+      <var_array name="scalars_fg" type="real" dimensions="nAerLevels nCells Time">
+           <var name="qbcphobic_fg" name_in_code="qbcphobic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BCPHOBIC - first guess hydrophobic black carbon mass mixing ratio"/>
+
+           <var name="qbcphilic_fg" name_in_code="qbcphilic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BCPHILIC - first guess hydrophilic black carbon mass mixing ratio"/>
+
+           <var name="qbrphobic_fg" name_in_code="qbrphobic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BRPHOBIC - first guess hydrophobic brown carbon mass mixing ratio"/>
+
+           <var name="qbrphilic_fg" name_in_code="qbrphilic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BRPHILIC - first guess hydrophilic brown carbon mass mixing ratio"/>
+
+           <var name="qocphobic_fg" name_in_code="qocphobic" array_group="gocart2G" units="kg kg^{-1}"
+                description="OCPHOBIC - first guess hydrophobic organic carbon mass mixing ratio"/>
+
+           <var name="qocphilic_fg" name_in_code="qocphilic" array_group="gocart2G" units="kg kg^{-1}"
+                description="OCPHILIC - first guess hydrophilic organic carbon mass mixing ratio"/>
+
+           <var name="qdust1_fg" name_in_code="qdust1" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU001 - first guess mineral dust size bin 1 mass mixing ratio"/>
+
+           <var name="qdust2_fg" name_in_code="qdust2" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU002 - first guess mineral dust size bin 2 mass mixing ratio"/>
+
+           <var name="qdust3_fg" name_in_code="qdust3" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU003 - first guess mineral dust size bin 3 mass mixing ratio"/>
+
+           <var name="qdust4_fg" name_in_code="qdust4" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU004 - first guess mineral dust size bin 4 mass mixing ratio"/>
+
+           <var name="qdust5_fg" name_in_code="qdust5" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU005 - first guess mineral dust size bin 5 mass mixing ratio"/>
+
+           <var name="qni1_fg" name_in_code="qni1" array_group="gocart2G" units="kg kg^{-1}"
+                description="NI001 - first guess nitrate size bin 1 mass mixing ratio"/>
+
+           <var name="qni2_fg" name_in_code="qni2" array_group="gocart2G" units="kg kg^{-1}"
+                description="NI002 - first guess nitrate size bin 2 mass mixing ratio"/>
+
+           <var name="qni3_fg" name_in_code="qni3" array_group="gocart2G" units="kg kg^{-1}"
+                description="NI003 - first guess nitrate size bin 3 mass mixing ratio"/>
+
+           <var name="qso2_fg" name_in_code="qso2" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO2 - first guess sulfur dioxide mass mixing ratio"/>
+
+           <var name="qso2v_fg" name_in_code="qso2v" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO2v - first guess sulfur dioxide (volcanic) mass mixing ratio"/>
+
+           <var name="qso4_fg" name_in_code="qso4" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO4 - first guess sulfate mass mixing ratio"/>
+
+           <var name="qso4v_fg" name_in_code="qso4v" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO4v - first guess sulfate (volcanic) mass mixing ratio"/>
+
+           <var name="qseas1_fg" name_in_code="qseas1" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS001 - first guess sea-salt size bin 1 mass mixing ratio"/>
+
+           <var name="qseas2_fg" name_in_code="qseas2" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS002 - first guess sea-salt size bin 2 mass mixing ratio"/>
+
+           <var name="qseas3_fg" name_in_code="qseas3" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS003 - first guess sea-salt size bin 3 mass mixing ratio"/>
+
+           <var name="qseas4_fg" name_in_code="qseas4" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS004 - first guess sea-salt size bin 4 mass mixing ratio"/>
+
+           <var name="qseas5_fg" name_in_code="qseas5" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS005 - first guess sea-salt size bin 5 mass mixing ratio"/>
+
+           <var name="qdms_fg" name_in_code="qdms" array_group="gocart2G" units="kg kg^{-1}"
+                description="DMS - first guess dimethyl sulfide mass mixing ratio"/>
+
+           <var name="qmsa_fg" name_in_code="qmsa" array_group="gocart2G" units="kg kg^{-1}"
+                description="MSA - first guess methanesulfonic acid mass mixing ratio"/>
+
+           <var name="qnh3_fg" name_in_code="qnh3" array_group="gocart2G" units="mole mole^{-1}"
+                description="NH3 - first guess ammonia volume mixing ratio"/>
+
+           <var name="qnh4a_fg" name_in_code="qnh4a" array_group="gocart2G" units="mole mole^{-1}"
+                description="NH4a - first guess ammonium ion volume mixing ratio"/>
+
+           <var name="qhno3_fg" name_in_code="qhno3" array_group="gocart2G" units="mole mole^{-1}"
+                description="HNO3 - first guess nitric acid volume mixing ratio"/>
+      </var_array>
+
+      <var name="pgoc_fg" name_in_code="pgoc" type="real" dimensions="nAerLevels nCells Time" units="Pa"
+           description="first guess layer pressure for aerosol species"/>
+
+      <var name="dpgoc_fg" name_in_code="dpgoc" type="real" dimensions="nAerLevels nCells Time" units="Pa"
+           description="first guess pressure thickness for aerosol species"/>
+
+ </var_struct>
+
+
+ <var_struct name="state" time_levs="1">
+
+      <var_array name="scalars" type="real" dimensions="nVertLevels nCells Time">
+           <var name="qbcphobic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BCPHOBIC - black carbon hydrophobic mass mixing ratio"/>
+
+           <var name="qbcphilic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BCPHILIC - black carbon hydrophilic mass mixing ratio"/>
+
+           <var name="qbrphobic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BRPHOBIC - brown carbon hydrophobic mass mixing ratio"/>
+
+           <var name="qbrphilic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BRPHILIC - brown carbon hydrophilic mass mixing ratio"/>
+
+           <var name="qocphobic" array_group="gocart2G" units="kg kg^{-1}"
+                description="OCPHOBIC - organic carbon hydrophobic mass mixing ratio"/>
+
+           <var name="qocphilic" array_group="gocart2G" units="kg kg^{-1}"
+                description="OCPHILIC - organic carbon hydrophilic mass mixing ratio"/>
+
+           <var name="qdust1" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU001 - mineral dust size bin 1 mass mixing ratio"/>
+
+           <var name="qdust2" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU002 - mineral dust size bin 2 mass mixing ratio"/>
+
+           <var name="qdust3" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU003 - mineral dust size bin 3 mass mixing ratio"/>
+
+           <var name="qdust4" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU004 - mineral dust size bin 4 mass mixing ratio"/>
+
+           <var name="qdust5" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU005 - mineral dust size bin 5 mass mixing ratio"/>
+
+           <var name="qni1" array_group="gocart2G" units="kg kg^{-1}"
+                description="NI001 - nitrate size bin 1 mass mixing ratio"/>
+
+           <var name="qni2" array_group="gocart2G" units="kg kg^{-1}"
+                description="NI002 - nitrate size bin 2 mass mixing ratio"/>
+
+           <var name="qni3" array_group="gocart2G" units="kg kg^{-1}"
+                description="NI003 - nitrate size bin 3 mass mixing ratio"/>
+
+           <var name="qso2" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO2 - sulfur dioxide mass mixing ratio"/>
+
+           <var name="qso2v" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO2v - sulfur dioxide (volcanic) mass mixing ratio"/>
+
+           <var name="qso4" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO4 - sulfate mass mixing ratio"/>
+
+           <var name="qso4v" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO4v - sulfate (volcanic) mass mixing ratio"/>
+
+           <var name="qseas1" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS001 - sea-salt size bin 1 mass mixing ratio"/>
+
+           <var name="qseas2" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS002 - sea-salt size bin 2 mass mixing ratio"/>
+
+           <var name="qseas3" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS003 - sea-salt size bin 3 mass mixing ratio"/>
+
+           <var name="qseas4" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS004 - sea-salt size bin 4 mass mixing ratio"/>
+
+           <var name="qseas5" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS005 - sea-salt size bin 5 mass mixing ratio"/>
+
+           <var name="qdms" array_group="gocart2G" units="kg kg^{-1}"
+                description="DMS - dimethyl sulfide mass mixing ratio"/>
+
+           <var name="qmsa" array_group="gocart2G" units="kg kg^{-1}"
+                description="MSA - methanesulfonic acid mass mixing ratio"/>
+
+           <var name="qnh3" array_group="gocart2G" units="kg kg^{-1}"
+                description="NH3 - ammonia mass mixing ratio"/>
+
+           <var name="qnh4a" array_group="gocart2G" units="kg kg^{-1}"
+                description="NH4a - ammonium ion mass mixing ratio"/>
+
+           <var name="qsoapa" array_group="gocart2G" units="kg kg^{-1}"
+                description="SOAPa - lumped SOA precursor mass mixing ratio from anthropogenic emissions"/>
+
+           <var name="qsoapbb" array_group="gocart2G" units="kg kg^{-1}"
+                description="SOAPbb - lumped SOA precursor mass mixing ratio from biomass burning emissions"/>
+
+           <var name="qsoapbg" array_group="gocart2G" units="kg kg^{-1}"
+                description="SOAPbg - lumped SOA precursor mass mixing ratio from biogenic burning emissions"/>
+      </var_array>
+
+ </var_struct>
+
+
+ <var_struct name="lbc_state" time_levs="1">
+
+      <var_array name="lbc_scalars" type="real" dimensions="nVertLevels nCells Time" packages="lbcs">
+           <var name="lbc_qbcphobic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BCPHOBIC - black carbon hydrophobic mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qbcphilic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BCPHILIC - black carbon hydrophilic mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qbrphobic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BRPHOBIC - brown carbon hydrophobic mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qbrphilic" array_group="gocart2G" units="kg kg^{-1}"
+                description="BRPHILIC - brown carbon hydrophilic mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qocphobic" array_group="gocart2G" units="kg kg^{-1}"
+                description="OCPHOBIC - organic carbon hydrophobic mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qocphilic" array_group="gocart2G" units="kg kg^{-1}"
+                description="OCPHILIC - organic carbon hydrophilic mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qdust1" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU001 - mineral dust size bin 1 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qdust2" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU002 - mineral dust size bin 2 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qdust3" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU003 - mineral dust size bin 3 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qdust4" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU004 - mineral dust size bin 4 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qdust5" array_group="gocart2G" units="kg kg^{-1}"
+                description="DU005 - mineral dust size bin 5 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qni1" array_group="gocart2G" units="kg kg^{-1}"
+                description="NI001 - nitrate size bin 1 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qni2" array_group="gocart2G" units="kg kg^{-1}"
+                description="NI002 - nitrate size bin 2 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qni3" array_group="gocart2G" units="kg kg^{-1}"
+                description="NI003 - nitrate size bin 3 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qso2" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO2 - sulfur dioxide mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qso2v" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO2v - sulfur dioxide (volcanic) mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qso4" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO4 - sulfate mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qso4v" array_group="gocart2G" units="kg kg^{-1}"
+                description="SO4v - sulfate (volcanic) mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qseas1" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS001 - sea-salt size bin 1 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qseas2" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS002 - sea-salt size bin 2 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qseas3" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS003 - sea-salt size bin 3 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qseas4" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS004 - sea-salt size bin 4 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qseas5" array_group="gocart2G" units="kg kg^{-1}"
+                description="SS005 - sea-salt size bin 5 mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qdms" array_group="gocart2G" units="kg kg^{-1}"
+                description="DMS - dimethyl sulfide mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qmsa" array_group="gocart2G" units="kg kg^{-1}"
+                description="MSA - methanesulfonic acid mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qnh3" array_group="gocart2G" units="kg kg^{-1}"
+                description="NH3 - ammonia mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qnh4a" array_group="gocart2G" units="kg kg^{-1}"
+                description="NH4a - ammonium ion mass mixing ratio on lateral boundary cells"/>
+
+           <var name="lbc_qsoapa" array_group="gocart2G" units="kg kg^{-1}"
+                description="SOAPa - lumped SOA precursor mass mixing ratio on lateral boundary cells from anthropogenic emissions"/>
+
+           <var name="lbc_qsoapbb" array_group="gocart2G" units="kg kg^{-1}"
+                description="SOAPbb - lumped SOA precursor mass mixing ratio on lateral boundary cells from biomass burning emissions"/>
+
+           <var name="lbc_qsoapbg" array_group="gocart2G" units="kg kg^{-1}"
+                description="SOAPbg - lumped SOA precursor mass mixing ratio on lateral boundary cells from biogenic burning emissions"/>
+      </var_array>
+
+ </var_struct>
+
+
+#include "Registry_init_gocart2G_emissions.xml"
+#include "Registry_gocart2G_emissions.xml"

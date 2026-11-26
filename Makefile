@@ -16,9 +16,40 @@ gnu:   # BUILDTARGET GNU Fortran, C, and C++ compilers
 	"CC_SERIAL = gcc" \
 	"CXX_SERIAL = g++" \
 	"FFLAGS_PROMOTION = -fdefault-real-8 -fdefault-double-8" \
-	"FFLAGS_OPT = -std=f2008 -O3 -fallow-argument-mismatch -ffree-line-length-none -fconvert=big-endian -ffree-form" \
-	"CFLAGS_OPT = -O3 -std=gnu89 " \
+	"FFLAGS_OPT = -std=f2008 -fallow-argument-mismatch -ffree-line-length-none -fconvert=big-endian -ffree-form -fbacktrace -fcheck=bounds" \
+	"CFLAGS_OPT = -O3 -std=gnu89" \
 	"CXXFLAGS_OPT = -O3" \
+	"LDFLAGS_OPT = -O3" \
+	"FFLAGS_DEBUG = -g -ffree-line-length-none -fallow-argument-mismatch -fconvert=big-endian -ffree-form -fcheck=all -fbacktrace -ffpe-trap=invalid,zero,overflow" \
+	"CFLAGS_DEBUG = -g" \
+	"CXXFLAGS_DEBUG = -g" \
+	"LDFLAGS_DEBUG = -g" \
+	"FFLAGS_OMP = -fopenmp" \
+	"CFLAGS_OMP = -fopenmp" \
+	"FFLAGS_ACC =" \
+	"CFLAGS_ACC =" \
+	"PICFLAG = -fPIC" \
+	"BUILD_TARGET = $(@)" \
+	"CORE = $(CORE)" \
+	"DEBUG = $(DEBUG)" \
+	"USE_PAPI = $(USE_PAPI)" \
+	"OPENMP = $(OPENMP)" \
+	"OPENACC = $(OPENACC)" \
+	"CPPFLAGS = $(MODEL_FORMULATION) -D_MPI" )
+
+gnu-jaci:   # BUILDTARGET GNU Fortran, C, and C++ compilers
+	( $(MAKE) all \
+	"FC_PARALLEL = ftn" \
+	"CC_PARALLEL = ftn" \
+	"CXX_PARALLEL = ftn" \
+	"FC_SERIAL = gfortran" \
+	"CC_SERIAL = gcc" \
+	"CXX_SERIAL = g++" \
+	"FFLAGS_PROMOTION = -fdefault-real-8 -fdefault-double-8" \
+	"FFLAGS_OPT = -std=f2008 -O3 -fallow-argument-mismatch -ffree-line-length-none -fconvert=big-endian -ffree-form" \
+	"CFLAGS_OPT = -O3" \
+	"CXXFLAGS_OPT = -O3" \
+	"CFLAGS = -std=gnu89" \
 	"LDFLAGS_OPT = -O3" \
 	"FFLAGS_DEBUG = -g -ffree-line-length-none -fallow-argument-mismatch -fconvert=big-endian -ffree-form -fcheck=all -fbacktrace -ffpe-trap=invalid,zero,overflow" \
 	"CFLAGS_DEBUG = -g" \
@@ -922,7 +953,7 @@ ifneq ($(wildcard $(PNETCDF)/lib64), )
 endif
 	CPPINCLUDES += -I$(PNETCDF)/include
 	FCINCLUDES += -I$(PNETCDF)/include
-	LIBS += -L$(PNETCDF)/$(PNETCDFLIBLOC) -lpnetcdf
+	LIBS += -L$(PNETCDF)/$(PNETCDFLIBLOC) -lpnetcdf -lnetcdff -lnetcdf
 endif
 
 ifneq "$(LAPACK)" ""
@@ -1133,6 +1164,28 @@ else
 	override AUTOCLEAN=false
 	CONTINUE=true
 endif # END IF BUILT CORE CHECK
+
+#
+# Chemistry (MONAN + GOCART-2G merge):
+#  - the BRAMS/SPACK gas-phase chemistry is always built (run-time switch config_chemistry);
+#  - GOCART2G=true adds the GOCART-2G aerosols and the reading of the emission files (CAMS, FINN incl.
+#    the RELACS gas-phase species), coupled to the physics only through #ifdef DO_GOCART2G blocks;
+#  - PRM=true adds the Freitas Plume Rise Model and requires GOCART2G=true.
+#
+ifeq "$(GOCART2G)" "true"
+	MODEL_FORMULATION += -DDO_GOCART2G
+	CHEMISTRY_MESSAGE="MPAS was built with GOCART-2G enabled."
+else
+	CHEMISTRY_MESSAGE="MPAS was built without GOCART-2G enabled."
+endif
+
+ifeq "$(PRM)" "true"
+ifneq "$(GOCART2G)" "true"
+$(error PRM=true requires GOCART2G=true)
+endif
+	MODEL_FORMULATION += -DDO_PRM
+	CHEMISTRY_MESSAGE+="MPAS was built with PRM enabled."
+endif
 
 ifneq ($(wildcard namelist.$(NAMELIST_SUFFIX)), ) # Check for generated namelist file.
 	NAMELIST_MESSAGE="A default namelist file (namelist.$(NAMELIST_SUFFIX).defaults) has been generated, but namelist.$(NAMELIST_SUFFIX) has not been modified."
@@ -1490,6 +1543,7 @@ endif
 	@echo $(OPENMP_MESSAGE)
 	@echo $(OPENMP_OFFLOAD_MESSAGE)
 	@echo $(OPENACC_MESSAGE)
+	@echo $(CHEMISTRY_MESSAGE)
 	@echo $(SHAREDLIB_MESSAGE)
 ifeq "$(AUTOCLEAN)" "true"
 	@echo $(AUTOCLEAN_MESSAGE)

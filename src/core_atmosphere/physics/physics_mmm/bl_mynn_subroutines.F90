@@ -4192,20 +4192,35 @@ ENDIF
        dfh,                               &
        s_aw, s_awchem,                    &
        emis_ant_no, frp, rrfs_sd,         &
+#ifdef DO_GOCART2G
+       enh_mix, smoke_dbg, dchem          )
+#else
        enh_mix, smoke_dbg                 )
+#endif
 
 !-------------------------------------------------------------------
     integer, intent(in) :: kts,kte
     real(kind_phys), dimension(kts:kte), intent(in)    :: dfh,dz,tcd,qcd
+#ifdef DO_GOCART2G
+    real(kind_phys), dimension(kts:kte), intent(in)    :: rho
+#else
     real(kind_phys), dimension(kts:kte), intent(inout) :: rho
+#endif
     real(kind_phys), intent(in)    :: flt
     real(kind_phys), intent(in)    :: delt,pblh
     integer, intent(in) :: nchem, kdvel, ndvel
     real(kind_phys), dimension( kts:kte+1), intent(in) :: s_aw
+#ifdef DO_GOCART2G
+    real(kind_phys), dimension( kts:kte, nchem ), intent(in) :: chem1
+#else
     real(kind_phys), dimension( kts:kte, nchem ), intent(inout) :: chem1
+#endif
     real(kind_phys), dimension( kts:kte+1,nchem), intent(in) :: s_awchem
     real(kind_phys), dimension( ndvel ), intent(in) :: vd1
     real(kind_phys), intent(in) :: emis_ant_no,frp
+#ifdef DO_GOCART2G
+    real(kind_phys), dimension( kts:kte, nchem), intent(inout) :: dchem
+#endif
     logical, intent(in) :: rrfs_sd,enh_mix,smoke_dbg
 !local vars
 
@@ -4305,7 +4320,13 @@ ENDIF
        CALL tridiag3(kte,a,b,c,d,x)
 
        DO k=kts,kte
+#ifdef DO_GOCART2G
+!--- returns tendency:
+!         chem1(k,ic)=x(k)
+          dchem(k,ic) = (x(k)-chem1(k,ic))/delt
+#else
           chem1(k,ic)=x(k)
+#endif
        ENDDO
     ENDDO
 

@@ -92,13 +92,20 @@
  end subroutine init_thompson_clouddroplets_forMPAS 
 
 !=================================================================================================================
+#ifdef DO_GOCART2G
+ subroutine init_thompson_aerosols_forMPAS(do_restart,do_gocart2G,dminfo,mesh,state,time_lev,diag_physics)
+#else
  subroutine init_thompson_aerosols_forMPAS(do_restart,dminfo,mesh,state,time_lev,diag_physics)
+#endif
 !=================================================================================================================
 
 !input variables:
  type(dm_info),intent(in):: dminfo
  type(mpas_pool_type),intent(in):: mesh
  logical,intent(in):: do_restart
+#ifdef DO_GOCART2G
+ logical,intent(in):: do_gocart2G
+#endif
  integer,intent(in):: time_lev
 
 !inout variables:
@@ -140,6 +147,11 @@
 !... if do_restart is true, then we do not need to check the initialization of nwfa, nifa, and nwfa2d. If false,
 !    then, we proceed with the initialization:
  if(do_restart) return
+#ifdef DO_GOCART2G
+
+!... if do_gocart2G is true, then we do not need to proceed further with the initialization:
+ if(do_gocart2G) return
+#endif
 
  call mpas_pool_get_dimension(mesh,'nCellsSolve',nCellsSolve)
  call mpas_pool_get_dimension(mesh,'nVertLevels',nVertLevels)

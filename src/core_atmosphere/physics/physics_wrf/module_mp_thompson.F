@@ -27,6 +27,10 @@
 !     subroutine mp_thompson.
 !     Laura D. Fowler (laura@ucar.edu) / 2017-08-31.
 
+#ifdef DO_GOCART2G
+!     Chen-Hau Lan & Jun Park / 2026-03-20
+!   * Modified the hard-coded bounds on nifa and nwfa for mp_thompson_gocart2G (0 - inf)
+#endif
 
 !+---+-----------------------------------------------------------------+
 !.. This subroutine computes the moisture tendencies of water vapor,
@@ -1008,6 +1012,59 @@
                               refl_10cm, diagflag, do_radar_ref,      &
                               re_cloud, re_ice, re_snow,              &
                               has_reqc, has_reqi, has_reqs,           &
+#ifdef DO_GOCART2G
+#if defined(mpas) || defined(DO_GOCART2G)
+                              ntc,muc,                                &
+                              pflrain,pflice,pflsnow,pflgraul,        &
+#endif
+                              ids,ide, jds,jde, kds,kde, &             ! domain dims
+                              ims,ime, jms,jme, kms,kme, &             ! memory dims
+                              its,ite, jts,jte, kts,kte)               ! tile dims
+
+      implicit none
+
+!..Subroutine arguments
+      INTEGER, INTENT(IN):: ids,ide, jds,jde, kds,kde, &
+                            ims,ime, jms,jme, kms,kme, &
+                            its,ite, jts,jte, kts,kte
+      REAL, DIMENSION(ims:ime, kms:kme, jms:jme), INTENT(INOUT):: &
+                          qv, qc, qr, qi, qs, qg, ni, nr, th
+      REAL, DIMENSION(ims:ime, kms:kme, jms:jme), OPTIONAL, INTENT(INOUT):: &
+                          nc, nwfa, nifa
+      REAL, DIMENSION(ims:ime, jms:jme), OPTIONAL, INTENT(IN):: nwfa2d, nifa2d
+      REAL, DIMENSION(ims:ime, kms:kme, jms:jme), INTENT(INOUT):: &
+                          re_cloud, re_ice, re_snow
+      INTEGER, INTENT(IN):: has_reqc, has_reqi, has_reqs
+      REAL, DIMENSION(ims:ime, kms:kme, jms:jme), INTENT(IN):: &
+                          pii, p, w, dz
+      REAL, DIMENSION(ims:ime, jms:jme), INTENT(INOUT):: &
+                          RAINNC, RAINNCV, SR
+      REAL, DIMENSION(ims:ime, jms:jme), OPTIONAL, INTENT(INOUT)::      &
+                          SNOWNC, SNOWNCV, GRAUPELNC, GRAUPELNCV
+      REAL, DIMENSION(ims:ime, kms:kme, jms:jme), OPTIONAL, INTENT(INOUT):: &
+                          rainprod,evapprod
+#if defined(mpas)
+      REAL, DIMENSION(ims:ime, jms:jme), INTENT(IN):: &
+                          ntc,muc
+      REAL, DIMENSION(ims:ime, kms:kme, jms:jme), INTENT(INOUT), OPTIONAL:: &
+                          refl_10cm
+      REAL, DIMENSION(ims:ime, kms:kme, jms:jme), INTENT(INOUT), OPTIONAL:: &
+                          pflrain,pflice,pflsnow,pflgraul
+#else
+      REAL, DIMENSION(ims:ime, kms:kme, jms:jme), INTENT(INOUT)::       &
+                          refl_10cm
+#endif
+      REAL, INTENT(IN):: dt_in
+      INTEGER, INTENT(IN):: itimestep
+
+!..Local variables
+      REAL, DIMENSION(kts:kte):: &
+                          qv1d, qc1d, qi1d, qr1d, qs1d, qg1d, ni1d,     &
+                          nr1d, nc1d, nwfa1d, nifa1d,                   &
+                          t1d, p1d, w1d, dz1d, rho, dBZ
+      REAL, DIMENSION(kts:kte):: re_qc1d, re_qi1d, re_qs1d
+      REAL, DIMENSION(kts:kte):: rainprod1d, evapprod1d
+#else
 #if defined(mpas)
                               ntc,muc,                                &
 #endif
@@ -1056,6 +1113,10 @@
                           t1d, p1d, w1d, dz1d, rho, dBZ
       REAL, DIMENSION(kts:kte):: re_qc1d, re_qi1d, re_qs1d
       REAL, DIMENSION(kts:kte):: rainprod1d, evapprod1d
+#endif
+#ifdef DO_GOCART2G
+      REAL, DIMENSION(kts:kte):: ppfr1d,ppfi1d,ppfs1d,ppfg1d
+#endif
       REAL, DIMENSION(its:ite, jts:jte):: pcp_ra, pcp_sn, pcp_gr, pcp_ic
       REAL:: dt, pptrain, pptsnow, pptgraul, pptice
       REAL:: qc_max, qr_max, qs_max, qi_max, qg_max, ni_max, nr_max
@@ -1148,6 +1209,12 @@
          do k = kts,kte
             rainprod1d(k) = 0.
             evapprod1d(k) = 0.
+#ifdef DO_GOCART2G
+            ppfr1d(k) = 0.
+            ppfi1d(k) = 0.
+            ppfs1d(k) = 0.
+            ppfg1d(k) = 0.
+#endif
          enddo
 
          do k = kts, kte
@@ -1171,20 +1238,31 @@
                nwfa1d(k) = nwfa(i,k,j)
                nifa1d(k) = nifa(i,k,j)
             enddo
+#ifdef DO_GOCART2G
+!-GT        nwfa1 = nwfa2d(i,j)
+#else
             nwfa1 = nwfa2d(i,j)
+#endif
          else
             do k = kts, kte
                nc1d(k) = Nt_c/rho(k)
                nwfa1d(k) = 11.1E6/rho(k)
                nifa1d(k) = naIN1*0.01/rho(k)
             enddo
+#ifdef DO_GOCART2G
+!-GT        nwfa1 = 11.1E6
+#else
             nwfa1 = 11.1E6
+#endif
          endif
 
          call mp_thompson(qv1d, qc1d, qi1d, qr1d, qs1d, qg1d, ni1d,     &
                       nr1d, nc1d, nwfa1d, nifa1d, t1d, p1d, w1d, dz1d,  &
                       pptrain, pptsnow, pptgraul, pptice,               &
                       rainprod1d, evapprod1d,                           &
+#ifdef DO_GOCART2G
+                      ppfr1d, ppfi1d, ppfs1d, ppfg1d,                   &
+#endif
                       kts, kte, dt, i, j)
 
          pcp_ra(i,j) = pptrain
@@ -1203,15 +1281,35 @@
          ENDIF
          SR(i,j) = (pptsnow + pptgraul + pptice)/(RAINNCV(i,j)+1.e-12)
 
+#ifdef DO_GOCART2G
+         if(present(pflrain) .and. present(pflice) .and. &
+            present(pflsnow) .and. present(pflgraul)) then
+            do k = kts, kte
+               pflrain(i,k,j)  = ppfr1d(k)
+               pflice(i,k,j)   = ppfi1d(k)
+               pflsnow(i,k,j)  = ppfs1d(k)
+               pflgraul(i,k,j) = ppfg1d(k)
+            enddo
+         endif
+#else
 
+#endif
 
 !..Reset lowest model level to initial state aerosols (fake sfc source).
 !.. Changed 13 May 2013 to fake emissions in which nwfa2d is aerosol
 !.. number tendency (number per kg per second).
          if (is_aerosol_aware) then
+#ifdef DO_GOCART2G
+            if (present(nwfa2d) .and. present(nifa2d)) then
+!-GT           nwfa1d(kts) = nwfa1
+               nwfa1d(kts) = nwfa1d(kts) + nwfa2d(i,j)*dt_in
+               nifa1d(kts) = nifa1d(kts) + nifa2d(i,j)*dt_in
+            endif
+#else
 !-GT        nwfa1d(kts) = nwfa1
             nwfa1d(kts) = nwfa1d(kts) + nwfa2d(i,j)*dt_in
             nifa1d(kts) = nifa1d(kts) + nifa2d(i,j)*dt_in
+#endif
 
             do k = kts, kte
                nc(i,k,j) = nc1d(k)
@@ -1401,6 +1499,9 @@
                           nr1d, nc1d, nwfa1d, nifa1d, t1d, p1d, w1d, dzq, &
                           pptrain, pptsnow, pptgraul, pptice,             &
                           rainprod, evapprod,                             &
+#ifdef DO_GOCART2G
+                          ppfr,ppfi,ppfs,ppfg,                            &
+#endif
                           kts, kte, dt, ii, jj)
 
       implicit none
@@ -1415,6 +1516,10 @@
       REAL, INTENT(IN):: dt
       REAL, DIMENSION(kts:kte), INTENT(INOUT):: &
                           rainprod, evapprod
+#ifdef DO_GOCART2G
+      REAL, DIMENSION(kts:kte), INTENT(INOUT):: &
+                          ppfr,ppfi,ppfs,ppfg
+#endif
 
 !..Local variables
       REAL, DIMENSION(kts:kte):: tten, qvten, qcten, qiten, &
@@ -1623,6 +1728,12 @@
       do k = kts, kte
          rainprod(k) = 0.
          evapprod(k) = 0.
+#ifdef DO_GOCART2G
+         ppfr(k)     = 0.
+         ppfi(k)     = 0.
+         ppfs(k)     = 0.
+         ppfg(k)     = 0.
+#endif
       enddo
 !.. initialize the logicals L_nifa and L_nwfa used to detect instances of the cloud
 !.. ice and cloud liquid water mixing ratios being greater than R1 but their number
@@ -1656,8 +1767,15 @@
          qv(k) = MAX(1.E-10, qv1d(k))
          pres(k) = p1d(k)
          rho(k) = 0.622*pres(k)/(R*temp(k)*(qv(k)+0.622))
+#ifdef DO_GOCART2G
+         !nwfa(k) = MAX(11.1E6, MIN(9999.E6, nwfa1d(k)*rho(k)))
+         !nifa(k) = MAX(naIN1*0.01, MIN(9999.E6, nifa1d(k)*rho(k)))
+         nwfa(k) = MAX(0.0, nwfa1d(k)*rho(k))
+         nifa(k) = MAX(0.0, nifa1d(k)*rho(k))
+#else
          nwfa(k) = MAX(11.1E6, MIN(9999.E6, nwfa1d(k)*rho(k)))
          nifa(k) = MAX(naIN1*0.01, MIN(9999.E6, nifa1d(k)*rho(k)))
+#endif
 
          if (qc1d(k) .gt. R1) then
             no_micro = .false.
@@ -1981,7 +2099,11 @@
           tau  = 3.72/(rc(k)*taud)
           prr_wau(k) = zeta/tau
           prr_wau(k) = MIN(DBLE(rc(k)*odts), prr_wau(k))
+#ifdef DO_GOCART2G
+          pnr_wau(k) = prr_wau(k) / (am_r*nu_c*10.*D0r*D0r*D0r)         ! RAIN2M
+#else
           pnr_wau(k) = prr_wau(k) / (am_r*nu_c*200.*D0r*D0r*D0r)         ! RAIN2M
+#endif
           pnc_wau(k) = MIN(DBLE(nc(k)*odts), prr_wau(k)                 &
                      / (am_r*mvd_c(k)*mvd_c(k)*mvd_c(k)))                   ! Qc2M
          endif
@@ -2861,7 +2983,12 @@
          ocp(k) = 1./(Cp*(1.+0.887*qv(k)))
          lvt2(k)=lvap(k)*lvap(k)*ocp(k)*oRv*otemp*otemp
 
+#ifdef DO_GOCART2G
+         !nwfa(k) = MAX(11.1E6, (nwfa1d(k) + nwfaten(k)*DT)*rho(k))
+         nwfa(k) = MAX(0.0, (nwfa1d(k) + nwfaten(k)*DT)*rho(k))
+#else
          nwfa(k) = MAX(11.1E6, (nwfa1d(k) + nwfaten(k)*DT)*rho(k))
+#endif
       enddo
 
       do k = kts, kte
@@ -3407,6 +3534,12 @@
 !+---+-----------------------------------------------------------------+
 
       if (ANY(L_qr .eqv. .true.)) then
+#ifdef DO_GOCART2G
+      !--- initializes sedimentation flux of rain:
+      do k = kts,kte
+         ppfr(k) = qrten(k)
+      enddo
+#endif
       nstep = NINT(1./onstep(1))
       do n = 1, nstep
          do k = kte, kts, -1
@@ -3436,6 +3569,12 @@
          if (rr(kts).gt.R1*1000.) &
          pptrain = pptrain + sed_r(kts)*DT*onstep(1)
       enddo
+#ifdef DO_GOCART2G
+      !--- computes sedimentation flux of rain:
+      do k = kts,kte
+         ppfr(k) = (qrten(k)-ppfr(k))/(odzq*orho)
+      enddo
+#endif
       endif
 
 !+---+-----------------------------------------------------------------+
@@ -3458,6 +3597,12 @@
 !+---+-----------------------------------------------------------------+
 
       if (ANY(L_qi .eqv. .true.)) then
+#ifdef DO_GOCART2G
+      !--- initializes sedimentation flux of ice:
+      do k = kts,kte
+         ppfi(k) = qiten(k)
+      enddo
+#endif
       nstep = NINT(1./onstep(2))
       do n = 1, nstep
          do k = kte, kts, -1
@@ -3487,11 +3632,23 @@
          if (ri(kts).gt.R1*1000.) &
          pptice = pptice + sed_i(kts)*DT*onstep(2)
       enddo
+#ifdef DO_GOCART2G
+      !--- computes sedimentation flux of ice:
+      do k = kts,kte
+         ppfi(k) = (qiten(k)-ppfi(k))/(odzq*orho)
+      enddo
+#endif
       endif
 
 !+---+-----------------------------------------------------------------+
 
       if (ANY(L_qs .eqv. .true.)) then
+#ifdef DO_GOCART2G
+      !--- initializes sedimentation flux of snow:
+      do k = kts,kte
+         ppfs(k) = qsten(k)
+      enddo
+#endif
       nstep = NINT(1./onstep(3))
       do n = 1, nstep
          do k = kte, kts, -1
@@ -3514,11 +3671,23 @@
          if (rs(kts).gt.R1*1000.) &
          pptsnow = pptsnow + sed_s(kts)*DT*onstep(3)
       enddo
+#ifdef DO_GOCART2G
+      !--- computes sedimentation flux of snow:
+      do k = kts,kte
+         ppfs(k) = (qsten(k)-ppfs(k))/(odzq*orho)
+      enddo
+#endif
       endif
 
 !+---+-----------------------------------------------------------------+
 
       if (ANY(L_qg .eqv. .true.)) then
+#ifdef DO_GOCART2G
+      !--- initializes sedimentation flux of graupel:
+      do k = kts,kte
+         ppfg(k) = qgten(k)
+      enddo
+#endif
       nstep = NINT(1./onstep(4))
       do n = 1, nstep
          do k = kte, kts, -1
@@ -3540,6 +3709,12 @@
 
          if (rg(kts).gt.R1*1000.) &
          pptgraul = pptgraul + sed_g(kts)*DT*onstep(4)
+#ifdef DO_GOCART2G
+      enddo
+      !--- computes sedimentation flux of graupel:
+      do k = kts,kte
+         ppfg(k) = (qgten(k)-ppfg(k))/(odzq*orho)
+#endif
       enddo
       endif
 
@@ -3579,10 +3754,19 @@
          qv1d(k) = MAX(1.E-10, qv1d(k) + qvten(k)*DT)
          qc1d(k) = qc1d(k) + qcten(k)*DT
          nc1d(k) = MAX(2./rho(k), MIN(nc1d(k) + ncten(k)*DT, Nt_c_max))
+#ifdef DO_GOCART2G
+         !nwfa1d(k) = MAX(11.1E6, MIN(9999.E6,                           &
+         !              (nwfa1d(k)+nwfaten(k)*DT)))
+         !nifa1d(k) = MAX(naIN1*0.01, MIN(9999.E6,                       &
+         !              (nifa1d(k)+nifaten(k)*DT)))
+         nwfa1d(k) = MAX(0.0, (nwfa1d(k)+nwfaten(k)*DT))
+         nifa1d(k) = MAX(0.0, (nifa1d(k)+nifaten(k)*DT))
+#else
          nwfa1d(k) = MAX(11.1E6, MIN(9999.E6,                           &
                        (nwfa1d(k)+nwfaten(k)*DT)))
          nifa1d(k) = MAX(naIN1*0.01, MIN(9999.E6,                       &
                        (nifa1d(k)+nifaten(k)*DT)))
+#endif
 
          if (qc1d(k) .le. R1) then
            qc1d(k) = 0.0

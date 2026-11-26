@@ -627,6 +627,10 @@
  end subroutine init_convection
 
 !=================================================================================================================
+#ifdef DO_GOCART2G
+! MONAN + GOCART2G merge: MONAN signature kept (diag, dminfo, exchange_halo_group, block).
+! The GOCART2G argument block_structs (20260429_rkumar) is now obtained from block % structs.
+#endif
  subroutine driver_convection(itimestep,configs,mesh,sfc_input,diag_physics,tend_physics,diag,dminfo,its,ite &
                              ,exchange_halo_group,block)
 !=================================================================================================================
@@ -657,6 +661,10 @@
 
 !local pointers:
  logical,pointer:: config_do_restart
+#ifdef DO_GOCART2G
+ logical,pointer:: cu_ntiedtke_ctrchems
+ logical,pointer:: cu_ntiedtke_scavchems
+#endif
  integer,pointer:: gfconv_closure_deep,gfconv_closure_shallow
  character(len=StrKIND),pointer:: convection_scheme
  real(kind=RKIND),pointer:: len_disp
@@ -685,6 +693,9 @@
  call mpas_pool_get_config(configs,'config_len_disp'         ,len_disp         )
  call mpas_pool_get_config(configs,'config_do_restart'       ,config_do_restart)
  call mpas_pool_get_config(configs,'config_convection_scheme',convection_scheme)
+#ifdef DO_GOCART2G
+
+#endif
 
 !initialize instantaneous precipitation, and copy convective tendencies from the dynamics to
 !the physics grid:
@@ -860,6 +871,11 @@
        call mpas_timer_stop('Tiedtke')
 
     case("cu_ntiedtke")
+#ifdef DO_GOCART2G
+       call mpas_pool_get_config(configs,'config_ntiedtke_ctrchems' ,cu_ntiedtke_ctrchems )
+       call mpas_pool_get_config(configs,'config_ntiedtke_scavchems',cu_ntiedtke_scavchems)
+
+#endif
        call mpas_timer_start('cu_ntiedtke')
        call cu_ntiedtke_driver( &
              pcps     = pres_hyd_p , p8w         = pres2_hyd_p ,                     &
@@ -882,6 +898,13 @@
              xls      = xls        , xlv         = xlv         ,                     &
              rd       = R_d        , rv          = R_v         ,                     &
              cp       = cp         ,                                                 &
+#ifdef DO_GOCART2G
+             do_ctrchems  = cu_ntiedtke_ctrchems ,                                   &
+             do_scavchems = cu_ntiedtke_scavchems,                                   &
+             ! 20260429_rkumar_start
+             block_structs = block % structs,                                       &
+             ! 20260429_rkumar_end
+#endif
              errmsg   = errmsg     , errflg      = errflg      ,                     &
              ids = ids , ide = ide , jds = jds , jde = jde , kds = kds , kde = kde , &
              ims = ims , ime = ime , jms = jms , jme = jme , kms = kds , kme = kme , &
@@ -1296,7 +1319,9 @@
 
  call mpas_pool_get_array(diag_physics,'cuprec',cuprec)
  call mpas_pool_get_array(diag_physics,'raincv',raincv)
+#ifndef DO_GOCART2G
 
+#endif
  call mpas_pool_get_array(tend_physics,'rthcuten',rthcuten)
  call mpas_pool_get_array(tend_physics,'rqvcuten',rqvcuten)
  call mpas_pool_get_array(tend_physics,'rqccuten',rqccuten)

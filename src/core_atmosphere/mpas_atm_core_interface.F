@@ -294,7 +294,9 @@ module atm_core_interface
       logical, pointer :: gf_monan_gustf, &
                           gf_monan_cporg, &
                           gf_monan_pcvol, &
-                          gf_monan_sub3d
+                          gf_monan_sub3d, &
+                          config_chemistry, &
+                          chemistryActive
 
 
       !
@@ -362,6 +364,28 @@ module atm_core_interface
          end if
 
          call mpas_log_write('')
+      end if
+
+      !
+      ! Chemical Packages (transported species)
+      !
+      nullify(config_chemistry)
+      call mpas_pool_get_config(configs, 'config_chemistry', config_chemistry)
+
+      nullify(chemistryActive)
+      call mpas_pool_get_package(packages, 'chemistryActive', chemistryActive)
+
+      if (associated(config_chemistry) .and. associated(chemistryActive)) then
+         chemistryActive = config_chemistry
+         call mpas_log_write('')
+         if (chemistryActive) then
+            call mpas_log_write('  Chemistry package: Active')
+         else
+            call mpas_log_write('  Chemistry package: Inactive')
+         end if
+      else
+         call mpas_log_write("Package setup failed for 'chemistry'. Either 'chemistry' is not a package, "// &
+              "or 'config_chemistry' is not a namelist option.", messageType=MPAS_LOG_ERR)
       end if
 
    end subroutine setup_monan_packages

@@ -381,6 +381,13 @@
                 <package name="first_guess_field" description="3-d atmospheric or land-surface fields on first-guess levels"/>
                 <package name="mp_thompson_aers_in" description="initialization of GOCART-based Thompson water- and ice-friendly aerosols"/>
                 <package name="noahmp" description="Whether to process, read, and write static fields only required by Noah-MP"/>
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+                <package name="gocart2G_static_in" description="Active for initialization of GOCART-2G static fields are read"/>
+                <package name="gocart2G_static_out" description="Active for initialization of GOCART-2G static fields are generated"/>
+                <package name="gocart2G_interp_out" description="Active for initialization of GOCART-2G chemistry fields are generated"/>
+#endif
+#endif
         </packages>
 
 
@@ -490,6 +497,13 @@
                         <var name="zb" packages="met_stage_in"/>
                         <var name="zb3" packages="met_stage_in"/>
                         <var name="dss" packages="met_stage_in"/>
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+                        <var name="erod" packages="gocart2G_static_in"/>
+                        <var name="clayfrac" packages="gocart2G_static_in"/>
+                        <var name="sandfrac" packages="gocart2G_static_in"/>
+#endif
+#endif
 		</stream>
 
 		<stream name="output" 
@@ -634,6 +648,40 @@
                         <var name="q2" packages="met_stage_out"/>
                         <var name="rh2" packages="met_stage_out"/>
                         <var name="t2m" packages="met_stage_out"/>
+#ifdef DO_GOCART2G
+
+#ifdef DO_PRM
+                        <!--  Include the PRM input data (Fire Size, FRP) as an output inside the init file: -->
+                        <!-- (jpereira20260331) -->
+                        <var_struct name="biob_prm_lowbc"/>
+#endif
+
+#ifdef DO_GOCART2G
+                        <var name="erod" packages="gocart2G_static_out"/>
+                        <var name="clayfrac" packages="gocart2G_static_out"/>
+                        <var name="sandfrac" packages="gocart2G_static_out"/>
+                        <var name="dms_gocart2G_clim" packages="gocart2G_interp_out"/>
+                        <var name="h2o2_gocart2G_clim" packages="gocart2G_interp_out"/>
+                        <var name="oh_gocart2G_clim" packages="gocart2G_interp_out"/>
+                        <var name="no3_gocart2G_clim" packages="gocart2G_interp_out"/>
+                        <var name="pres_gocart2G_clim" packages="gocart2G_interp_out"/>
+                        <var name="dpres_gocart2G_clim" packages="gocart2G_interp_out"/>
+                        <var name="ptrop_gocart2G_clim" packages="gocart2G_interp_out"/>
+                        <var name="background_dms" packages="gocart2G_interp_out"/>
+                        <var name="background_h2o2" packages="gocart2G_interp_out"/>
+                        <var name="background_oh" packages="gocart2G_interp_out"/>
+                        <var name="background_no3" packages="gocart2G_interp_out"/>
+                        <var name="background_hno3" packages="gocart2G_interp_out"/>
+                        <var name="persistent_hno3" packages="gocart2G_interp_out"/>
+                        <var name="background_ptrop" packages="gocart2G_interp_out"/>
+                        <var name="pgoc_fg" packages="gocart2G_interp_out"/>
+                        <var name="dpgoc_fg" packages="gocart2G_interp_out"/>
+                        <var_array name="scalars_fg" packages="gocart2G_interp_out"/>
+                        <var_struct name="anth_emissions" packages="gocart2G_interp_out"/>
+                        <var_struct name="biob_emissions" packages="gocart2G_interp_out"/>
+                        <var_struct name="biog_emissions" packages="gocart2G_interp_out"/>
+#endif
+#endif
 		</stream>
 
                 <stream name="ugwp_oro_data"
@@ -1506,4 +1554,22 @@
                      description="tendency of water vapor mixing ratio due to cumulus convection"
                      packages="met_stage_out"/>
         </var_struct>
+#ifdef DO_GOCART2G
+#ifdef DO_PRM
+<!-- ========================================================================================================== -->
+<!-- INITIALIZATION OF BIOMASS BURNING PLUME RISE MODEL PARAMETRIZATION (jpereira20260331):                                       -->
+#include "../core_atmosphere/chemistry/Registry_init_bburnPRM.xml"
+<!-- ========================================================================================================== -->
+#endif
+
+
+#ifdef DO_GOCART2G
+<!-- ========================================================================================================== -->
+<!-- INITIALIZATION OF GOCART-2G BULK AEROSOL PARAMETERIZATION:                                                 -->
+#include "../core_atmosphere/chemistry/Registry_init_gocart2G.xml"
+
+<!-- ========================================================================================================== -->
+#endif
+
+#endif
 </registry>

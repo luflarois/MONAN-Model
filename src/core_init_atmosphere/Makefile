@@ -1,5 +1,29 @@
 .SUFFIXES: .F .o
 
+#
+# GOCART-2G / PRM initialization (emissions incl. FINN/RELACS, climatologies, boundary conditions), only with
+# GOCART2G=true. The init modules live in ../core_atmosphere/chemistry (Makefile.init_gocart2G) and use some
+# init_atmosphere modules, which are therefore built first (core_hyd_init).
+#
+ifeq "$(GOCART2G)" "true"
+    CHEMISTRY = -DDO_GOCART2G
+    CHEMCORE = core_hyd_init core_gocart2G
+    GOCART_INC = -I../core_atmosphere/chemistry
+ifeq "$(PRM)" "true"
+    CHEMISTRY += -DDO_PRM
+endif
+endif
+
+OBJS_INIT = \
+	mpas_atmphys_date_time.o \
+	mpas_init_atm_hinterp.o \
+	mpas_init_atm_llxy.o \
+	mpas_init_atm_read_met.o \
+	mpas_init_atm_static.o \
+	mpas_init_atm_vinterp.o \
+	mpas_kd_tree.o \
+	read_geogrid.o
+
 OBJS =  \
 	mpas_init_atm_core.o \
 	mpas_init_atm_core_interface.o \
@@ -29,13 +53,19 @@ OBJS =  \
 	mpas_parse_geoindex.o \
 	mpas_geotile_manager.o
 
-all: core_hyd
+all: $(CHEMCORE) core_hyd
+
+core_hyd_init: $(OBJS_INIT)
+	ar -ru libdycore.a $(OBJS_INIT)
+
+core_gocart2G:
+	( cd ../core_atmosphere/chemistry; $(MAKE) -f Makefile.init_gocart2G all )
 
 core_hyd: $(OBJS)
 	ar -ru libdycore.a $(OBJS)
 
 core_reg:
-	$(CPP) $(CPPFLAGS) $(CPPINCLUDES) Registry.xml > Registry_processed.xml
+	$(CPP) $(CPPFLAGS) $(CPPINCLUDES) $(CHEMISTRY) Registry.xml > Registry_processed.xml
 
 core_input_gen:
 	if [ ! -e default_inputs ]; then  mkdir default_inputs; fi
@@ -123,6 +153,7 @@ mpas_init_atm_gwd_gsl.o: \
 	mpas_gsl_oro_data_lg_scale.o
 
 clean:
+	( if [ -f ../core_atmosphere/chemistry/Makefile.init_gocart2G ]; then cd ../core_atmosphere/chemistry; $(MAKE) -f Makefile.init_gocart2G clean; fi )
 	$(RM) *.o *.mod *.f90 libdycore.a
 	$(RM) Registry_processed.xml
 	@# Certain systems with intel compilers generate *.i files
@@ -134,9 +165,9 @@ clean:
 	$(RM) $@ $*.mod
 ifeq "$(GEN_F90)" "true"
 	$(CPP) $(CPPFLAGS) $(CPPINCLUDES) -I./inc $< > $*.f90
-	$(FC) $(FFLAGS) -c $*.f90 $(FCINCLUDES) -I../framework -I../operators  -I../external/esmf_time_f90
+	$(FC) $(FFLAGS) -c $*.f90 $(FCINCLUDES) $(GOCART_INC) -I../framework -I../operators  -I../external/esmf_time_f90
 else
-	$(FC) $(CPPFLAGS) $(FFLAGS) -c $*.F $(CPPINCLUDES) $(FCINCLUDES) -I./inc -I../framework -I../operators  -I../external/esmf_time_f90
+	$(FC) $(CPPFLAGS) $(FFLAGS) -c $*.F $(CPPINCLUDES) $(FCINCLUDES) -I./inc $(GOCART_INC) -I../framework -I../operators  -I../external/esmf_time_f90
 endif
 
 .c.o:

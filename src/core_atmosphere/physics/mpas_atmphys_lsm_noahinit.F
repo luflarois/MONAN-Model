@@ -47,6 +47,10 @@
 !   land surface scheme.added the categories low_density_residential,high_density_residential,and high_intensity_
 !   industrial.added the variables ztopvtbl and zbotvtbl.
 !   Laura D. Fowler (laura@ucar.edu) / 2017-01-25.
+#ifdef DO_GOCART2G
+! * in subroutine lsminit, added the variable porosity.
+!   Laura D. Fowler (laura@ucar.edu) / 2024-11-14.
+#endif
 
 
  contains
@@ -93,6 +97,9 @@
  integer,pointer:: nCells,nSoilLevels
  integer,dimension(:),pointer:: ivgtyp,isltyp,isctyp
 
+#ifdef DO_GOCART2G
+ real(kind=RKIND),dimension(:),pointer:: porosity
+#endif
  real(kind=RKIND),dimension(:),pointer:: snoalb,snow,snowh
  real(kind=RKIND),dimension(:,:),pointer:: tslb,smois,sh2o
 
@@ -118,6 +125,18 @@
  call mpas_pool_get_dimension(mesh,'nCells'     ,nCells     )
  call mpas_pool_get_dimension(mesh,'nSoilLevels',nSoilLevels)
 
+#ifdef DO_GOCART2G
+ call mpas_pool_get_array(sfc_input,'isltyp'  , isltyp  )
+ call mpas_pool_get_array(sfc_input,'isctyp'  , isctyp  )
+ call mpas_pool_get_array(sfc_input,'ivgtyp'  , ivgtyp  )
+ call mpas_pool_get_array(sfc_input,'porosity', porosity)
+ call mpas_pool_get_array(sfc_input,'sh2o'    , sh2o    )
+ call mpas_pool_get_array(sfc_input,'smois'   , smois   )
+ call mpas_pool_get_array(sfc_input,'tslb'    , tslb    )
+ call mpas_pool_get_array(sfc_input,'snoalb'  , snoalb  )
+ call mpas_pool_get_array(sfc_input,'snow'    , snow    )
+ call mpas_pool_get_array(sfc_input,'snowh'   , snowh   )
+#else
  call mpas_pool_get_array(sfc_input,'isltyp', isltyp)
  call mpas_pool_get_array(sfc_input,'isctyp', isctyp)
  call mpas_pool_get_array(sfc_input,'ivgtyp', ivgtyp)
@@ -127,6 +146,7 @@
  call mpas_pool_get_array(sfc_input,'snoalb', snoalb)
  call mpas_pool_get_array(sfc_input,'snow'  , snow  )
  call mpas_pool_get_array(sfc_input,'snowh' , snowh )
+#endif
 
 !reads the NOAH LSM tables:
  call mpas_log_write('')
@@ -169,6 +189,9 @@
     do iCell = 1, nCells
        bx = bb(isltyp(iCell))
        smcmax = maxsmc(isltyp(iCell))
+#ifdef DO_GOCART2G
+       porosity(iCell) = smcmax
+#endif
        psisat = satpsi(isltyp(iCell))
        if((bx > 0.0).and.(smcmax > 0.0).and.(psisat > 0.0)) then
           do ns = 1, nSoilLevels

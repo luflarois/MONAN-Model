@@ -547,6 +547,10 @@
 !local pointers:
  character(len=StrKIND),pointer:: pbl_scheme
 
+#ifdef DO_GOCART2G
+ logical,pointer:: bl_mynn_mixchems
+
+#endif
  integer,dimension(:),pointer:: kpbl
 
  real(kind=RKIND),dimension(:),pointer  :: hpbl
@@ -566,6 +570,10 @@
  real(kind=RKIND),dimension(:,:),pointer:: sub_thl,sub_qv,det_thl,det_qv
 
 !-----------------------------------------------------------------------------------------------------------------
+#ifdef DO_GOCART2G
+!call mpas_log_write(' ')
+!call mpas_log_write('--- enter subroutine pbl_to_MPAS:')
+#endif
 
  call mpas_pool_get_config(configs,'config_pbl_scheme',pbl_scheme)
 
@@ -626,6 +634,10 @@
        enddo
 
     case("bl_mynn")
+#ifdef DO_GOCART2G
+       call mpas_pool_get_config(configs,'config_mynn_mixchems',bl_mynn_mixchems)
+
+#endif
        call mpas_pool_get_array(diag_physics,'el_pbl'    ,el_pbl    )
        call mpas_pool_get_array(diag_physics,'cov'       ,cov       )
        call mpas_pool_get_array(diag_physics,'qke'       ,qke       )
@@ -721,6 +733,10 @@
 
  end select pbl_select
 
+#ifdef DO_GOCART2G
+!call mpas_log_write('--- end subroutine pbl_to_MPAS.')
+
+#endif
  end subroutine pbl_to_MPAS
  
 !=================================================================================================================
@@ -772,6 +788,9 @@
 !local pointers:
  logical,pointer:: config_do_DAcycling, &
                    config_do_restart,   &
+#ifdef DO_GOCART2G
+                   bl_mynn_mixchems,    &
+#endif
                    bl_mynn_tkeadvect
 
  character(len=StrKIND),pointer:: pbl_scheme
@@ -867,6 +886,9 @@
        call mpas_pool_get_config(configs,'config_mynn_mixscalars' ,bl_mynn_mixscalars )
        call mpas_pool_get_config(configs,'config_mynn_mixclouds'  ,bl_mynn_cloudmix   )
        call mpas_pool_get_config(configs,'config_mynn_mixqt'      ,bl_mynn_mixqt      )
+#ifdef DO_GOCART2G
+       call mpas_pool_get_config(configs,'config_mynn_mixchems'   ,bl_mynn_mixchems   )
+#endif
        call mpas_pool_get_config(configs,'config_mynn_tkeadvect'  ,bl_mynn_tkeadvect  )
        call mpas_pool_get_config(configs,'config_mynn_tkebudget'  ,bl_mynn_tkebudget  )
 
@@ -886,6 +908,9 @@
 !      call mpas_log_write('--- config_mynn_mixscalars  = $i',intArgs=(/bl_mynn_mixscalars/))
 !      call mpas_log_write('--- config_mynn_mixclouds   = $i',intArgs=(/bl_mynn_cloudmix/))
 !      call mpas_log_write('--- config_mynn_mixqt       = $i',intArgs=(/bl_mynn_mixqt/))
+#ifdef DO_GOCART2G
+!      call mpas_log_write('--- config_mynn_mixchems    = $i',intArgs=(/bl_mynn_mixchems/))
+#endif
 !      call mpas_log_write('--- config_mynn_tkeadvect   = $l',logicArgs=(/bl_mynn_tkeadvect/))
 !      call mpas_log_write('--- config_mynn_tkebudget   = $i',intArgs=(/bl_mynn_tkebudget/))
 !      call mpas_log_write('--- config_mynn_closure     = $r',realArgs=(/bl_mynn_closure/))
@@ -952,6 +977,9 @@
                   bl_mynn_mixscalars = bl_mynn_mixscalars  ,                                              &
                   bl_mynn_cloudmix   = bl_mynn_cloudmix    ,                                              &
                   bl_mynn_mixqt      = bl_mynn_mixqt       ,                                              &
+#ifdef DO_GOCART2G
+                  bl_mynn_mixchems   = bl_mynn_mixchems    ,                                              &
+#endif
                   ids = ids , ide = ide , jds = jds , jde = jde , kds = kds , kde = kde ,                 &
                   ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme ,                 &
                   its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte ,                 &

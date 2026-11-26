@@ -27,6 +27,11 @@
  use mpas_atmphys_update
  use mpas_atmphys_vars, only: l_camlw,l_conv,l_radtlw,l_radtsw,kts,kte,dt_pbl
  use mpas_timer
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+ use mpas_chemistry_gocart2G_vars
+#endif
+#endif
 
  use module_pbl_scalars, only: driver_pbl_scalars
 
@@ -154,6 +159,10 @@
                                  sfc_input
 
  logical,pointer:: config_frac_seaice
+#ifdef DO_GOCART2G
+ logical,pointer:: bl_mynn_mixchems
+ logical,pointer:: cu_ntiedtke_ctrchems
+#endif
 
  character(len=StrKIND),pointer:: config_bucket_update,     &
                                   config_convection_scheme, &
@@ -392,6 +401,9 @@
        call allocate_convection(block%configs)
 !$OMP PARALLEL DO
        do thread=1,nThreads
+#ifdef DO_GOCART2G
+! MONAN + GOCART2G merge: MONAN call kept; GOCART2G block_structs is taken from block % structs inside driver_convection.
+#endif
           call driver_convection(itimestep,block%configs,mesh,sfc_input,diag_physics,tend_physics,diag,domain%dminfo, &
                                  cellSolveThreadStart(thread),cellSolveThreadEnd(thread),exchange_halo_group,block)
        end do
@@ -412,6 +424,16 @@
     !deallocate arrays shared by all physics parameterizations:
     call deallocate_forall_physics(block%configs)
 
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+    call mpas_pool_get_config(block%configs,'config_mynn_mixchems'    ,bl_mynn_mixchems    )
+    call mpas_pool_get_config(block%configs,'config_ntiedtke_ctrchems',cu_ntiedtke_ctrchems)
+    if(bl_mynn_mixchems .or. cu_ntiedtke_ctrchems) then
+       call mpas_chem_gocart2G%gocart2G_forMPASdyn(tend_physics)
+    endif
+#endif
+
+#endif
     block => block % next
  end do 
 

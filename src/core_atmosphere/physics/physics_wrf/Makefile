@@ -54,6 +54,15 @@ OBJS = \
 	sf_sfclayrev_pre.o
 
 
+# GOCART-2G: convective transport/scavenging of the aerosols in the new Tiedtke scheme
+ifeq "$(GOCART2G)" "true"
+OBJS += \
+	cu_ntiedtke_ctrans_post.o      \
+	cu_ntiedtke_ctrans_pre.o
+GOCART_DEPS = cu_ntiedtke_ctrans_post.o cu_ntiedtke_ctrans_pre.o
+GOCART_INC = -I../../chemistry -I../../chemistry/gocart2G
+endif
+
 physics_wrf: $(OBJS)
 
 physics_wrf_lib:
@@ -68,6 +77,7 @@ module_cam_support.o: \
 	module_cam_shr_kind_mod.o
 
 module_cu_ntiedtke.o: \
+	$(GOCART_DEPS) \
 	cu_ntiedtke_post.o \
 	cu_ntiedtke_pre.o
 
@@ -123,7 +133,7 @@ clean:
 .F.o:
 ifeq "$(GEN_F90)" "true"
 	$(CPP) $(CPPFLAGS) $(COREDEF) $(CPPINCLUDES) $< > $*.f90
-	$(FC) $(FFLAGS) -c $*.f90 $(FCINCLUDES) -I.. -I../physics_mmm -I../../../framework -I../../../external/esmf_time_f90
+	$(FC) $(FFLAGS) -c $*.f90 $(FCINCLUDES) -I.. -I../physics_mmm $(GOCART_INC) -I../../../framework -I../../../external/esmf_time_f90
 else
-	$(FC) $(CPPFLAGS) $(COREDEF) $(FFLAGS) -c $*.F $(CPPINCLUDES) $(FCINCLUDES) -I.. -I../physics_mmm -I../physics_noaa/UGWP -I../../../framework -I../../../external/esmf_time_f90
+	$(FC) $(CPPFLAGS) $(COREDEF) $(FFLAGS) -c $*.F $(CPPINCLUDES) $(FCINCLUDES) -I.. -I../physics_mmm -I../physics_noaa/UGWP $(GOCART_INC) -I../../../framework -I../../../external/esmf_time_f90
 endif

@@ -6,6 +6,13 @@
  use bl_mynn,only: bl_mynn_run
  use bl_mynn_post,only: bl_mynn_post_run
  use bl_mynn_pre,only: bl_mynn_pre_run
+#ifdef DO_GOCART2G
+
+#ifdef DO_GOCART2G
+ use mpas_chemistry_gocart2G_vars
+#endif
+
+#endif
 
  implicit none
  private
@@ -50,12 +57,17 @@
                   bl_mynn_closure   , bl_mynn_stfunc    , bl_mynn_topdown    , bl_mynn_scaleaware , &
                   bl_mynn_dheat_opt , bl_mynn_edmf      , bl_mynn_edmf_dd    , bl_mynn_edmf_mom   , &
                   bl_mynn_edmf_tke  , bl_mynn_output    , bl_mynn_mixscalars , bl_mynn_cloudmix   , &
+#ifdef DO_GOCART2G
+                  bl_mynn_mixqt     , bl_mynn_mixchems  , errmsg             , errflg               &
+                 )
+#else
                   bl_mynn_mixqt     , errmsg            , errflg                                    &
 #if(WRF_CHEM == 1)
                  ,mix_chem   , nchem        , kdvel       , ndvel        , chem3         , vd3d   , &
                   frp_mean   , emis_ant_no                                                          &
 #endif
                )
+#endif
 
 !=================================================================================================================
 
@@ -72,6 +84,9 @@
     f_nbca               ! if true,the physics package includes the number concentration of black carbon.
 
  logical,intent(in):: &
+#ifdef DO_GOCART2G
+    bl_mynn_mixchems,   &!
+#endif
     bl_mynn_tkeadvect    !
 
  logical,intent(in):: &
@@ -207,7 +222,9 @@
     det_thl,     &!
     det_sqv       !
 
+#ifndef DO_GOCART2G
 
+#endif
 !--- output arguments:
  character(len=*),intent(out):: &
     errmsg        ! output error message (-).
@@ -230,6 +247,7 @@
     qshear,      &!
     qbuoy,       &!
     qdiss         !
+#ifndef DO_GOCART2G
 
 #if(WRF_CHEM == 1)
 !--- input arguments for PBL and free-tropospheric mixing of chemical species:
@@ -245,6 +263,7 @@
  real(kind=RKIND),dimension(its:ite,kts:kte,nchem):: chem_hv
 #endif
 
+#endif
 
 !local variables and arrays:
  logical:: mynn_edmf_l,mynn_edmf_dd_l,mynn_edmf_mom_l,mynn_edmf_tke_l
@@ -501,6 +520,7 @@
        enddo
     enddo
 
+#ifndef DO_GOCART2G
 #if(WRF_CHEM == 1)
     do i = its,ite
        do ic = 1,nchem
@@ -519,6 +539,7 @@
     enddo
 #endif
 
+#endif
     do k = kts,kte
        do i = its,ite
           rqcblten_hv(i,k)   = 0._kind_phys
@@ -566,6 +587,17 @@
             flag_qc         = f_qc           , flag_qi     = f_qi           , flag_qs     = f_qs          , &
             flag_qoz        = f_qoz          , flag_qnc    = f_nc           , flag_qni    = f_ni          , &
             flag_qnwfa      = f_nwfa         , flag_qnifa  = f_nifa         , flag_qnbca  = f_nbca        , &
+#ifdef DO_GOCART2G
+            pattern_spp_pbl = pattern_spp_hv ,                                                              &
+#ifdef DO_GOCART2G
+            nchem      = mpas_chem_gocart2G%nchem,     &
+            kdvel      = mpas_chem_gocart2G%kdepvel,   &
+            ndvel      = mpas_chem_gocart2G%ndepvel,   &
+            chem       = mpas_chem_gocart2G%chem_mr,   &
+            vdep       = mpas_chem_gocart2G%drydepv,   &
+            rchemblten = mpas_chem_gocart2G%chemblten, &
+#endif
+#else
             pattern_spp_pbl = pattern_spp_hv                                                                &
 #if(WRF_CHEM == 1)
            ,mix_chem  = mix_chem  , enh_mix = enh_mix , rrfs_sd     = rrfs_sd        , &
@@ -573,7 +605,12 @@
             ndvel     = ndvel     , chem    = chem_hv , emis_ant_no = emisant_no_hv  , &
             frp       = frp_hv    , vdep    = vd_hv                                    &
 #endif
+#endif
+#ifdef DO_GOCART2G
+            bl_mynn_tkeadvect  = bl_mynn_tkeadvect  , &
+#else
            ,bl_mynn_tkeadvect  = bl_mynn_tkeadvect  , &
+#endif
             bl_mynn_tkebudget  = mynn_tkebudget_l   , &
             bl_mynn_cloudpdf   = bl_mynn_cloudpdf   , &
             bl_mynn_mixlength  = bl_mynn_mixlength  , &
@@ -590,6 +627,9 @@
             bl_mynn_output     = mynn_output_l      , &
             bl_mynn_cloudmix   = mynn_mixclouds_l   , &
             bl_mynn_mixqt      = mynn_mixqt_l       , &
+#ifdef DO_GOCART2G
+            bl_mynn_mixchems   = bl_mynn_mixchems   , &
+#endif
             its = its , ite = ite , kts = kts , kte = kte , kme = kme , errmsg = errmsg , errflg = errflg )
 
 

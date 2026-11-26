@@ -1,0 +1,159 @@
+<!-- ========================================================================================================== -->
+<!-- MAIN GOCART2G REGISTRY FOR UPDATING SURFACE EMISSIONS:                                                     -->
+<!-- ========================================================================================================== -->
+
+ <var_struct name="CAMS_anth_emissions" time_levs="1">
+
+      <var name="bc_anth_res" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic surface emission - sector RES"/>
+
+      <var name="bc_anth_sum" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Black carbon anthropogenic surface emission - sector SUM"/>
+
+      <var name="oc_anth_res" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic surface emission - sector RES"/>
+
+      <var name="oc_anth_sum" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Organic carbon anthropogenic surface emission - sector SUM"/>
+
+      <var name="nh3_anth_agl" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector AGL"/>
+
+      <var name="nh3_anth_ags" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector AGS"/>
+
+      <var name="nh3_anth_awb" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector AWB"/>
+
+      <var name="nh3_anth_ene" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector ENE"/>
+
+      <var name="nh3_anth_fef" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector FEF"/>
+
+      <var name="nh3_anth_ind" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector IND"/>
+
+      <var name="nh3_anth_res" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector RES"/>
+
+      <var name="nh3_anth_shp" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector SHP"/>
+
+      <var name="nh3_anth_slv" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector SLV"/>
+
+      <var name="nh3_anth_sum" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector SUM"/>
+
+      <var name="nh3_anth_swd" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector SWD"/>
+
+      <var name="nh3_anth_tnr" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector TNR"/>
+
+      <var name="nh3_anth_tro" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Ammonia surface emission - sector TRO"/>
+
+      <var name="so2_anth_sum" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Sulphur dioxide surface emission - sector SUM"/>
+
+      <var name="co_anth_sum" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Carbon monoxide surface emission - sector SUM"/>
+
+      <var name="iso_anth_sum" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Isoprene surface emission - sector SUM"/>
+
+      <var name="mnt_anth_sum" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Monoterpenes surface emission - sector SUM"/>
+
+ </var_struct>
+
+
+ <var_struct name="CAMS_biog_emissions" time_levs="1">
+
+      <var name="co_biog_megan" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Carbon monoxide biogenic surface emission"/>
+
+      <var name="iso_biog_megan" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Isoprene biogenic surface emission"/>
+
+      <var name="mnt_biog_megan" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Other monoterpenes biogenic surface emission"/>
+
+      <var name="mnta_biog_megan" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Alpha-pinene biogenic surface emission"/>
+
+      <var name="mntb_biog_megan" type="real" dimensions="nCells Time" units="kg m^{-2} s^{-1}"
+           description="Beta-pinene biogenic surface emission"/>
+
+ </var_struct>
+
+
+ <var_struct name="FINN_biob_emissions" time_levs="1">
+
+      <var name="bc_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Black carbon biomass burning emission"/>
+
+      <var name="oc_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Organic carbon biomass burning emission"/>
+
+      <var name="nh3_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Nitrate biomass burning emission"/>
+
+      <var name="so2_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Sulphur dioxide biomass burning emission"/>
+
+      <var name="co_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Carbon monoxide biomass burning emission"/>
+
+      <var name="iso_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Isoprene biomass burning emission"/>
+
+      <var name="mnt_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Monoterpenes biomass burning emission"/>
+
+
+      <!-- RELACS / FINN gas-phase biomass burning species (stream biob_relacs_emissions) -->
+
+      <var name="no2_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Nitrogen dioxide (FINN NO2) biomass burning emission (raw FINN input)"/>
+
+      <var name="no_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Nitric oxide (RELACS NO) biomass burning emission (raw FINN input)"/>
+
+      <var name="ch4_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Methane (RELACS CH4) biomass burning emission (raw FINN input)"/>
+
+      <var name="eth_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Ethane (RELACS ETH) biomass burning emission (raw FINN input)"/>
+
+      <var name="alka_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Alkanes (RELACS ALKA = C3H8 + BIGALK) biomass burning emission (raw FINN input)"/>
+
+      <var name="alke_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Alkenes (RELACS ALKE = C2H4 + C3H6 + BIGENE) biomass burning emission (raw FINN input)"/>
+
+      <var name="bio_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Biogenic VOCs (RELACS BIO = ISOP + APIN + BPIN + LIMON + MYRC) biomass burning emission (raw FINN input)"/>
+
+      <var name="aro_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Aromatics (RELACS ARO) biomass burning emission (raw FINN input)"/>
+
+      <var name="hcho_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Formaldehyde (RELACS HCHO) biomass burning emission (raw FINN input)"/>
+
+      <var name="ald_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Higher aldehydes (RELACS ALD = CH3CHO + GLYALD) biomass burning emission (raw FINN input)"/>
+
+      <var name="ket_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Ketones (RELACS KET = CH3COCH3 + MEK + HYAC) biomass burning emission (raw FINN input)"/>
+
+      <var name="ora1_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Formic acid (RELACS ORA1) biomass burning emission (raw FINN input)"/>
+
+      <var name="ora2_biob_modis" type="real" dimensions="nCells Time" units="molecules cm^{-2} s^{-1}"
+           description="Acetic acid (RELACS ORA2) biomass burning emission (raw FINN input)"/>
+
+
+ </var_struct>

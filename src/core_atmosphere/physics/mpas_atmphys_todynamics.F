@@ -90,6 +90,11 @@
                                   radt_lw_scheme,    &
                                   radt_sw_scheme
 
+#ifdef DO_GOCART2G
+ logical,pointer:: mynn_mixchems,    &
+                   ntiedtke_ctrchems
+
+#endif
  integer:: i,iCell,k,n
  integer,pointer:: index_qv,index_qc,index_qr,index_qi,index_qs
  integer,pointer:: index_nc,index_ni,index_nifa,index_nwfa
@@ -125,6 +130,18 @@
 
  real(kind=RKIND),dimension(:,:),allocatable:: tend_th
 
+#ifdef DO_GOCART2G
+!physics tendencies associated to gocart2G aerosols species: mixing in the PBL and free-troposphere computed
+!in the MYNN PBL parameterization:
+ integer,pointer:: num_scalars
+ integer,pointer:: moist_start,moist_end
+ integer,pointer:: number_start,number_end
+ integer,pointer:: gocart2G_start,gocart2G_end
+ integer:: num_moist,num_number,num_chem
+ integer:: nchem,nchem_start,nchem_end
+
+ real(kind=RKIND),dimension(:,:,:),pointer:: rchemblten,rchemcuten
+#endif
 
 !=================================================================================================================
 
@@ -240,14 +257,71 @@
  if (.not. associated(rcnvcfcuten)) allocate(rcnvcfcuten(0,0))
 !-srf
 
+#ifdef DO_GOCART2G
+!initialize the tendency for the PBL and free-tropospheric mixing, and convective transport
+!of gocart2G aerosol species:
+ call mpas_pool_get_config(configs,'config_mynn_mixchems'    ,mynn_mixchems    )
+ call mpas_pool_get_config(configs,'config_ntiedtke_ctrchems',ntiedtke_ctrchems)
+ call mpas_pool_get_dimension(state,'num_scalars' ,num_scalars )
+ call mpas_pool_get_dimension(state,'moist_start' ,moist_start )
+ call mpas_pool_get_dimension(state,'moist_end'   ,moist_end   )
+ call mpas_pool_get_dimension(state,'number_start',number_start)
+ call mpas_pool_get_dimension(state,'number_end'  ,number_end  )
+
+ num_moist  = moist_end - moist_start + 1
+ num_number = number_end - number_start + 1
+ ! MONAN + GOCART2G merge: in MONAN the scalars var_array may also hold other array groups
+ ! (e.g. "chem" from the BRAMS/SPACK chemistry and "convection" from GF-MONAN), so the number
+ ! of gocart2G species is taken from the gocart2G array group itself and not from the
+ ! difference num_scalars - num_moist - num_number.
+ nullify(gocart2G_start,gocart2G_end)
+ call mpas_pool_get_dimension(state,'gocart2G_start',gocart2G_start)
+ call mpas_pool_get_dimension(state,'gocart2G_end'  ,gocart2G_end  )
+ num_chem = 0
+ if(associated(gocart2G_start) .and. associated(gocart2G_end)) num_chem = gocart2G_end - gocart2G_start + 1
+ call mpas_log_write(' ')
+ call mpas_log_write('--- enter subroutine physics_get_tend:')
+ call mpas_log_write('--- num_scalars = $i',intArgs=(/num_scalars/) )
+ call mpas_log_write('--- num_moist   = $i',intArgs=(/num_moist/)   )
+ call mpas_log_write('--- num_number  = $i',intArgs=(/num_number/)  )
+ call mpas_log_write('--- num_chem    = $i',intArgs=(/num_chem/))
+
+ nchem = 0
+ nchem_start = 0
+ nchem_end   = 0
+ if(num_chem > 0) then
+    call mpas_pool_get_dimension(state,'gocart2G_start',gocart2G_start)
+    call mpas_pool_get_dimension(state,'gocart2G_end'  ,gocart2G_end  )
+    if(mynn_mixchems .or. ntiedtke_ctrchems) then
+       nchem = num_chem
+       nchem_start = gocart2G_start
+       nchem_end   = gocart2G_end
+       call mpas_pool_get_array(tend_physics,'bl_chemistry',rchemblten)
+       call mpas_pool_get_array(tend_physics,'cu_chemistry',rchemcuten)
+    endif
+ endif
+ if(.not.associated(rchemblten)) allocate(rchemblten(0,0,0))
+ if(.not.associated(rchemcuten)) allocate(rchemcuten(0,0,0))
+ call mpas_log_write('--- nchem       = $i',intArgs=(/nchem/))
+ call mpas_log_write('--- nchem_start = $i',intArgs=(/nchem_start/))
+ call mpas_log_write('--- nchem_end   = $i',intArgs=(/nchem_end/))
+
+#endif
  call physics_get_tend_work( &
               block,mesh,nCells,nEdges,nCellsSolve,nEdgesSolve,rk_step,dynamics_substep, &
               pbl_scheme,convection_scheme,microp_scheme,radt_lw_scheme,radt_sw_scheme,  &
               index_qv,index_qc,index_qr,index_qi,index_qs,                              &
               index_nc,index_ni,index_nifa,index_nwfa,                                   &
+#ifdef DO_GOCART2G
+              nchem_start,nchem_end,nchem,mynn_mixchems,ntiedtke_ctrchems,               &
+#endif
               mass,mass_edge,theta_m,scalars,                                            &
               rublten,rvblten,rthblten,rqvblten,rqcblten,rqiblten,rqsblten,              &
+#ifdef DO_GOCART2G
+              rncblten,rniblten,rnifablten,rnwfablten,rchemblten,rchemcuten,             &
+#else
               rncblten,rniblten,rnifablten,rnwfablten,                                   &
+#endif
               rucuten,rvcuten,rthcuten,rqvcuten,rqccuten,rqrcuten,rqicuten,rqscuten,     &
               rthratenlw,rthratensw,rublten_Edge,rucuten_Edge,                           &
               tend_th,tend_rtheta_physics,tend_scalars,tend_ru_physics,tend_u_phys,      &
@@ -290,6 +364,15 @@
  !-srf
 
 
+#ifdef DO_GOCART2G
+ if(num_chem > 0) then
+    if(mynn_mixchems .or. ntiedtke_ctrchems) then
+       if(size(rchemblten) == 0) deallocate(rchemblten)
+       if(size(rchemcuten) == 0) deallocate(rchemcuten)
+    endif
+ endif
+
+#endif
  deallocate(tend_th)
 
 ! if(rk_step .eq. 3) then
@@ -306,6 +389,9 @@
 !    call mpas_log_write('--- end subroutine physics_get_tend')
 !    call mpas_log_write('')
 ! endif
+#ifdef DO_GOCART2G
+ call mpas_log_write('--- end subroutine physics_get_tend.')
+#endif
 
  end subroutine physics_get_tend
 
@@ -315,9 +401,16 @@
                     pbl_scheme,convection_scheme,microp_scheme,radt_lw_scheme,radt_sw_scheme,  &
                     index_qv,index_qc,index_qr,index_qi,index_qs,                              &
                     index_nc,index_ni,index_nifa,index_nwfa,                                   &
+#ifdef DO_GOCART2G
+                    nchem_start,nchem_end,nchem,mynn_mixchems,ntiedtke_ctrchems,               &
+#endif
                     mass,mass_edge,theta_m,scalars,                                            &
                     rublten,rvblten,rthblten,rqvblten,rqcblten,rqiblten,rqsblten,              &
+#ifdef DO_GOCART2G
+                    rncblten,rniblten,rnifablten,rnwfablten,rchemblten,rchemcuten,             &
+#else
                     rncblten,rniblten,rnifablten,rnwfablten,                                   &
+#endif
                     rucuten,rvcuten,rthcuten,rqvcuten,rqccuten,rqrcuten,rqicuten,rqscuten,     &
                     rthratenlw,rthratensw,rublten_Edge,rucuten_Edge,                           &
                     tend_th,tend_theta,tend_scalars,tend_u,tend_u_phys,                        &
@@ -337,6 +430,10 @@
  type(block_type),intent(in)    :: block
  type(mpas_pool_type),intent(in):: mesh
 
+#ifdef DO_GOCART2G
+ logical,intent(in),pointer:: mynn_mixchems, ntiedtke_ctrchems
+
+#endif
  character(len=StrKIND),intent(in):: convection_scheme
  character(len=StrKIND),intent(in):: microp_scheme
  character(len=StrKIND),intent(in):: pbl_scheme
@@ -350,6 +447,9 @@
 !-srf
     integer, intent(in) :: index_cnvcf,index_buoyx
 !-srf
+#ifdef DO_GOCART2G
+ integer,intent(in):: nchem_start,nchem_end,nchem
+#endif
 
  real(kind=RKIND),intent(in),dimension(nVertLevels,nCells+1):: mass
  real(kind=RKIND),intent(in),dimension(nVertLevels,nEdges+1):: mass_edge
@@ -367,6 +467,10 @@
  real(kind=RKIND),intent(in),dimension(nVertLevels,nCells+1):: rniblten
  real(kind=RKIND),intent(in),dimension(nVertLevels,nCells+1):: rnifablten
  real(kind=RKIND),intent(in),dimension(nVertLevels,nCells+1):: rnwfablten
+#ifdef DO_GOCART2G
+ real(kind=RKIND),intent(in),dimension(nchem,nVertLevels,nCells+1):: rchemblten
+ real(kind=RKIND),intent(in),dimension(nchem,nVertLevels,nCells+1):: rchemcuten
+#endif
 
  real(kind=RKIND),intent(in),dimension(nVertLevels,nCells+1):: rucuten
  real(kind=RKIND),intent(in),dimension(nVertLevels,nCells+1):: rvcuten
@@ -395,7 +499,11 @@
  real(kind=RKIND),intent(inout),dimension(num_scalars,nVertLevels,nCells+1):: tend_scalars
 
 !local variables:
+#ifdef DO_GOCART2G
+ integer:: i,ic,ig,k
+#else
  integer:: i,k
+#endif
  real(kind=RKIND):: coeff
 
 !-----------------------------------------------------------------------------------------------------------------
@@ -446,6 +554,20 @@
              enddo
           endif
 
+#ifdef DO_GOCART2G
+          if(mynn_mixchems .and. nchem > 0) then
+             ic = 0
+             do ig = nchem_start, nchem_end
+                ic = ic+1
+                do i = 1, nCellsSolve
+                do k = 1, nVertLevels
+                   tend_scalars(ig,k,i) = tend_scalars(ig,k,i) + rchemblten(ic,k,i)*mass(k,i)
+                enddo
+                enddo
+             enddo
+          endif
+
+#endif
        case default
     end select pbl_select
  endif
@@ -486,6 +608,25 @@
              tend_u(k,i)=tend_u(k,i)+rucuten_Edge(k,i)*mass_edge(k,i)
           enddo
           enddo
+#ifdef DO_GOCART2G
+
+          cu2_select: select case(trim(convection_scheme))
+              case('cu_ntiedtke')
+                 if(ntiedtke_ctrchems .and. nchem > 0) then
+                    ic = 0
+                    do ig = nchem_start, nchem_end
+                       ic = ic+1
+                       do i = 1, nCellsSolve
+                       do k = 1, nVertLevels
+                          tend_scalars(ig,k,i) = tend_scalars(ig,k,i) + rchemcuten(ic,k,i)*mass(k,i)
+                       enddo
+                       enddo
+                    enddo
+                 endif
+
+              case default
+          end select cu2_select
+#endif
 
        case('cu_gf_monan')
               if (rk_step == 1 .and. dynamics_substep == 1) then

@@ -1658,8 +1658,18 @@ module atm_time_integration
         call mpas_timer_start('microphysics')
 !$OMP PARALLEL DO
         do thread=1,nThreads
+#ifdef DO_GOCART2G
+! 20260430_rkumar_start
+!           call driver_microphysics ( block % configs, mesh, state, 2, diag, diag_physics, tend_physics, tend, itimestep, &
+!                                      cellSolveThreadStart(thread), cellSolveThreadEnd(thread))
+#endif
            call driver_microphysics ( block % configs, mesh, state, 2, diag, diag_physics, tend_physics, tend, itimestep, &
+#ifdef DO_GOCART2G
+                                      block % structs, cellSolveThreadStart(thread), cellSolveThreadEnd(thread))
+! 20260430_rkumar_end
+#else
                                       cellSolveThreadStart(thread), cellSolveThreadEnd(thread))
+#endif
         end do
 !$OMP END PARALLEL DO
         call mpas_timer_stop('microphysics')

@@ -123,6 +123,20 @@ module init_atm_core_interface
       logical, pointer :: mp_thompson_aers_in
       integer, pointer :: config_init_case
       logical, pointer :: noahmp, config_noahmp_static
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+      logical, pointer :: config_gocart2G_ANTHemis
+      logical, pointer :: config_gocart2G_BIOBemis
+      logical, pointer :: config_gocart2G_BIOGemis
+      logical, pointer :: config_gocart2G_clim
+      logical, pointer :: config_gocart2G_interp
+      logical, pointer :: config_gocart2G_static
+
+      logical, pointer :: gocart2G_static_in
+      logical, pointer :: gocart2G_interp_out
+      logical, pointer :: gocart2G_static_out
+#endif
+#endif
 
 
       ierr = init_atm_setup_packages_when(configs, packages)
@@ -314,6 +328,85 @@ module init_atm_core_interface
          ierr = 1
          return
       end if
+#ifdef DO_GOCART2G
+
+#ifdef DO_GOCART2G
+      !
+      ! gocart2G chemistry package:
+      !
+      ierr = 0
+      nullify(gocart2G_interp_out)
+      call mpas_pool_get_package(packages, 'gocart2G_interp_outActive', gocart2G_interp_out)
+      if (.not. associated(gocart2G_interp_out)) then
+         call mpas_log_write('********************************************************************************', messageType=MPAS_LOG_ERR)
+         call mpas_log_write('* Error while setting up gocart2G_interp_out for init_atmosphere core.',           messageType=MPAS_LOG_ERR)
+         call mpas_log_write('********************************************************************************', messageType=MPAS_LOG_ERR)
+         ierr = 1
+         return
+      end if
+
+      ierr = 0
+      nullify(gocart2G_static_in)
+      call mpas_pool_get_package(packages, 'gocart2G_static_inActive', gocart2G_static_in)
+      if (.not. associated(gocart2G_static_in)) then
+         call mpas_log_write('********************************************************************************', messageType=MPAS_LOG_ERR)
+         call mpas_log_write('* Error while setting up gocart2G_static_in for init_atmosphere core.',            messageType=MPAS_LOG_ERR)
+         call mpas_log_write('********************************************************************************', messageType=MPAS_LOG_ERR)
+         ierr = 1
+         return
+      end if
+
+      ierr = 0
+      nullify(gocart2G_static_out)
+      call mpas_pool_get_package(packages, 'gocart2G_static_outActive', gocart2G_static_out)
+      if (.not. associated(gocart2G_static_out)) then
+         call mpas_log_write('********************************************************************************', messageType=MPAS_LOG_ERR)
+         call mpas_log_write('* Error while setting up gocart2G_static_out for init_atmosphere core.',           messageType=MPAS_LOG_ERR)
+         call mpas_log_write('********************************************************************************', messageType=MPAS_LOG_ERR)
+         ierr = 1
+         return
+      end if
+
+      call mpas_pool_get_config(configs,'config_gocart2G_ANTHemis' , config_gocart2G_ANTHemis)
+      call mpas_pool_get_config(configs,'config_gocart2G_BIOBemis' , config_gocart2G_BIOBemis)
+      call mpas_pool_get_config(configs,'config_gocart2G_BIOGemis' , config_gocart2G_BIOGemis)
+      call mpas_pool_get_config(configs, 'config_gocart2G_clim'    , config_gocart2G_clim    )
+      call mpas_pool_get_config(configs, 'config_gocart2G_interp'  , config_gocart2G_interp  )
+      call mpas_pool_get_config(configs, 'config_gocart2G_static'  , config_gocart2G_static  )
+
+      gocart2G_static_in  = .false.
+      gocart2G_static_out = .false.
+      gocart2G_interp_out = .false.
+      if (config_init_case == 7) then
+         if (config_gocart2G_static) then
+            gocart2G_static_out = .true.
+         elseif(.not. config_gocart2G_static .and. (config_vertical_grid .or.  config_met_interp)) then
+            gocart2G_static_in  = .true.
+            gocart2G_static_out = .true.
+         endif
+
+         if(config_gocart2G_ANTHemis .or. config_gocart2G_BIOBemis .or. config_gocart2G_BIOGemis .or. &
+            config_gocart2G_clim .or. config_gocart2G_interp) then
+            gocart2G_static_in  = .true.
+            gocart2G_static_out = .true.
+            gocart2G_interp_out = .true.
+         endif
+      end if
+
+      call mpas_log_write(' ')
+      call mpas_log_write('--- end function init_atm_setup_packages:')
+      call mpas_log_write('--- gwd_stage_in        = $l',logicArgs=(/gwd_stage_in/))
+      call mpas_log_write('--- gwd_stage_out       = $l',logicArgs=(/gwd_stage_out/))
+      call mpas_log_write('--- vertical_stage_in   = $l',logicArgs=(/vertical_stage_in/))
+      call mpas_log_write('--- vertical_stage_out  = $l',logicArgs=(/vertical_stage_out/))
+      call mpas_log_write('--- met_stage_in        = $l',logicArgs=(/met_stage_in/))
+      call mpas_log_write('--- met_stage_out       = $l',logicArgs=(/met_stage_out/))
+      call mpas_log_write('--- gocart2G_interp_out = $l',logicArgs=(/gocart2g_interp_out/))
+      call mpas_log_write('--- gocart2G_static_in  = $l',logicArgs=(/gocart2g_static_in/))
+      call mpas_log_write('--- gocart2G_static_out = $l',logicArgs=(/gocart2g_static_out/))
+      call mpas_log_write(' ')
+#endif
+#endif
 
    end function init_atm_setup_packages
 

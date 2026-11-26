@@ -379,6 +379,22 @@ module atm_core
       use mpas_atmphys_manager
 #endif
 
+#ifdef DO_GOCART2G
+#ifdef DO_PRM
+      !Enable use of the module that initializes alarms for PRM and PRM input data (jpereira20260402)
+      use mpas_chemistry_plumerisemodel_manager
+      
+      !Enable use of the module that initializes PRM input variables (jpereira20260408)
+      use mpas_chemistry_plumerisemodel_lowbc_init
+#endif
+
+#ifdef DO_GOCART2G
+      use mpas_chemistry_gocart2G_init
+      use mpas_chemistry_gocart2G_emissions_init
+      use mpas_chemistry_gocart2G_manager
+#endif
+
+#endif
       implicit none
    
       type (dm_info), intent(in) :: dminfo
@@ -396,6 +412,23 @@ module atm_core
       type (mpas_pool_type), pointer :: ngw_input
       type (mpas_pool_type), pointer :: atm_input
       type (mpas_pool_type), pointer :: output_noahmp
+#ifdef DO_GOCART2G
+
+#ifdef DO_PRM
+      !Pointers controlling PRM (jpereira20260402)
+      !local pointer:
+      logical,pointer:: config_do_bburnPRM
+
+      !Pointers controlling fire size and FRP inputs (jpereira20260408)
+      type (mpas_pool_type), pointer :: biob_prm_lowbc
+#endif
+
+#ifdef DO_GOCART2G
+      type (mpas_pool_type), pointer :: anth_emissions
+      type (mpas_pool_type), pointer :: biob_emissions
+      type (mpas_pool_type), pointer :: biog_emissions
+#endif
+#endif
 
       integer :: iCell,iEdge,iVertex,k
       
@@ -591,7 +624,35 @@ module atm_core
                            diag_physics, diag_physics_noahmp, ngw_input, atm_input, sfc_input, output_noahmp)
       endif
 #endif
+#ifdef DO_GOCART2G
+
+
+#ifdef DO_PRM
+      call mpas_pool_get_config(block % configs, 'config_do_bburnPRM', config_do_bburnPRM )
+      if (config_do_bburnPRM) then
+         !Initialization of alarms for PRM and PRM input (jpereira20260402)
+         call plumerisemodel_timetracker_init(block % configs, clock)
+
+         !Initialization of PRM input variables from x1.*.init.nc file (jpereira20260408)
+         call mpas_pool_get_subpool(block % structs, 'biob_prm_lowbc', biob_prm_lowbc)
+         call plumerisemodel_lowbc_init(mesh, biob_prm_lowbc)
+      endif
+#endif
+
+
+#ifdef DO_GOCART2G
+      call mpas_pool_get_subpool(block % structs, 'anth_emissions', anth_emissions)
+      call mpas_pool_get_subpool(block % structs, 'biob_emissions', biob_emissions)
+      call mpas_pool_get_subpool(block % structs, 'biog_emissions', biog_emissions)
+
+      call init_gocart2G_timetracker(block % configs, clock)
+      call init_gocart2G_emissions(mesh, anth_emissions, biob_emissions, biog_emissions)
+      call init_gocart2G_chemistry(dminfo, block % configs, mesh, state)
+#endif
+
+#else
    
+#endif
       call atm_compute_mesh_scaling(mesh, block % configs)
 
       call atm_compute_damping_coefs(mesh, block % configs)
@@ -997,9 +1058,40 @@ module atm_core
       use mpas_atmphys_manager
       use mpas_atmphys_update
 #endif
+#ifdef DO_GOCART2G
+
+#ifdef DO_PRM
+      !Enable use of the module that updates PRM input data (jpereira20260410)
+      use mpas_chemistry_plumerisemodel_manager, only: plumerisemodel_timetracker_lowbc
+
+      !Enable use of the module that run PRM (jpereira20260420)
+      use mpas_chemistry_plumerisemodel_manager,only: plumerisemodel_timetracker_prm
+#endif
+
+#ifdef DO_GOCART2G
+      use mpas_chemistry_gocart2G_forMPASrestart,only: gocart2G_forMPASrestart
+      use mpas_chemistry_gocart2G_manager,only: gocart2G_timetracker
+! 20240603_rkumar_start
+!      use mpas_chemistry_gocart2G_driver,only : gocart2G_driver
+      use mpas_chemistry_gocart2G_driver,only : gocart2G_emissions_driver, gocart2G_chemistry_driver
+! 20240603_rkumar_end
+#endif
+#endif
       use mpas_atm_halos, only: exchange_halo_group
+      !LFR
+      use modChem, only: chemistry_driver
+      !LFR
    
       implicit none
+#ifdef DO_GOCART2G
+
+#ifdef DO_PRM
+      !Pointers controlling PRM (jpereira20260410)
+      !local pointer:
+      logical,pointer:: config_do_bburnPRM
+#endif
+
+#endif
    
       type (domain_type), intent(inout) :: domain 
       real (kind=RKIND), intent(in) :: dt
@@ -1032,15 +1124,60 @@ module atm_core
       call mpas_get_timeInterval(interval=xtimeTime, S=s, S_n=s_n, S_d=s_d, ierr=ierr)         
       xtime_s = (s + s_n / s_d)
 
+#ifdef DO_GOCART2G
+!(jpereira20260626)
+!Move call to PRM to before atm_do_timestep, to maintain PRM before GOCART2G
+#ifdef DO_PRM      
+      call mpas_pool_get_config(domain % configs, 'config_do_bburnPRM', config_do_bburnPRM )
+      if (config_do_bburnPRM) then
+
+         !Updates PRM input data (Fire Size, FRP) (jpereira20260410)
+         call mpas_timer_start('prm_lowbc_update')
+         call plumerisemodel_timetracker_lowbc(domain, clock, domain % streamManager) 
+         call mpas_timer_stop('prm_lowbc_update')
+
+         !Run PRM to calculate smoke injection height (jpereira20260420)
+         call mpas_timer_start('prm_run')
+         call plumerisemodel_timetracker_prm(domain, clock)
+         call mpas_timer_stop('prm_run')
+
+      endif  
+#endif
+! 20240603_rkumar_start
+#ifdef DO_GOCART2G
+! 20240603_rkumar: Update emissions fields and translate those to concentrations
+      call gocart2G_timetracker(domain, clock, domain % streamManager)
+      call gocart2G_emissions_driver(domain, itimestep, xtime_s)
+#endif
+! 20240603_rkumar_end
+#endif
 
 #ifdef DO_PHYSICS
       !proceed with physics if moist_physics is set to true:
+#ifdef DO_GOCART2G
+!20240603_rkumar: Run MPAS Physics to subject these newly added emissions to PBL, convective transport & scavenging
+#endif
       if(moist_physics) then
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+         call gocart2G_forMPASrestart(domain)
+#endif
+#endif
          call physics_timetracker(domain,dt,clock,itimestep,xtime_s)
          call physics_driver(domain,itimestep,xtime_s,exchange_halo_group)
       endif
 #endif
 
+!LFR-DBG
+      !print *,  'Calling chemistry driver .... ',iTimestep
+      !print *,'==============================================================================================================='
+      call chemistry_driver(domain, iTimestep, currTime)
+!LFR-DBG
+
+#ifdef DO_GOCART2G
+! 20240603_rkumar: Run dynamics to update chemical fields due to PBL and convective transport tendencies
+!                   (in MONAN the dynamics may be sub-stepped during the cold start, see below)
+#endif
       ! --- Cold-start substepping logic (Skamarock/JCSDA, ported for MONAN 1.4.5-rc) ---
       ! Determine whether this full timestep falls within the substepping window
       call mpas_pool_get_config(domain % blocklist % configs, 'config_coldstart_substeps',         config_coldstart_substeps)
@@ -1076,6 +1213,16 @@ module atm_core
       end do
       ! --- End cold-start substepping ---
 
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+! 20240603_rkumar_start
+!      call gocart2G_timetracker(domain, clock, domain % streamManager)
+!      call gocart2G_driver(domain, itimestep, xtime_s)
+      call gocart2G_chemistry_driver(domain, itimestep, xtime_s)
+! 20240603_rkumar_end
+#endif
+
+#endif
    end subroutine atm_do_timestep
    
    
@@ -1091,12 +1238,29 @@ module atm_core
 #ifdef DO_PHYSICS
       use mpas_atmphys_finalize
 #endif
+#ifdef DO_GOCART2G
+#ifdef DO_GOCART2G
+      use mpas_chemistry_gocart2G_finalize,only: gocart2G_finalize
+#endif
+
+#ifdef DO_PRM
+      !(jpereira20260614)
+      use mpas_chemistry_plumerisemodel_finalize,only: plumerisemodel_finalize
+#endif
+#endif
 
       implicit none
    
       type (domain_type), intent(inout) :: domain
       type (block_type), pointer :: block_ptr 
       integer :: ierr
+#ifdef DO_GOCART2G
+
+#ifdef DO_PRM
+      !Pointers controlling PRM (jpereira20260614)
+      logical,pointer:: config_do_bburnPRM
+#endif
+#endif
 
       ierr = 0
 
@@ -1113,6 +1277,483 @@ module atm_core
       call mpas_destroy_clock(clock, ierr)
       call mpas_decomp_destroy_decomp_list(domain % decompositions)
 
+#ifdef DO_GOCART2G
+#ifdef DO_PHYSICS
+         block_ptr => domain % blocklist
+         do while (associated(block_ptr))
+            call atmphys_finalize(block_ptr%configs)
+
+            block_ptr => block_ptr%next
+         end do
+#endif
+#ifdef DO_GOCART2G
+         block_ptr => domain % blocklist
+         do while (associated(block_ptr))
+            call gocart2G_finalize(block_ptr%configs)
+
+            block_ptr => block_ptr%next
+         end do
+#endif
+
+#ifdef DO_PRM
+         block_ptr => domain % blocklist
+         do while (associated(block_ptr))
+            call mpas_pool_get_config(block_ptr % configs, 'config_do_bburnPRM', config_do_bburnPRM )
+            if (config_do_bburnPRM) then
+               !Deallocate PRM arrays (jpereira20260614)
+               call plumerisemodel_finalize(block_ptr%configs)
+            endif
+            block_ptr => block_ptr%next
+         end do
+#endif
+
+      !
+      ! Destroy halo exchange groups
+      !
+      call atm_destroy_halo_groups(domain, ierr)
+      if (ierr /= 0) then
+         call mpas_log_write('Failed to destroy halo exchange groups.', messageType=MPAS_LOG_ERR)
+      end if
+
+      !
+      ! Finalize threading
+      !
+      call mpas_atm_threading_finalize(domain % blocklist)
+
+      call mpas_log_write('')
+      call mpas_log_write('********************************************************')
+      call mpas_log_write('   Finished running the atmosphere core')
+      call mpas_log_write('********************************************************')
+   
+   end function atm_core_finalize
+
+
+   subroutine atm_compute_mesh_scaling(mesh, configs)
+
+      implicit none
+
+      type (mpas_pool_type), intent(inout) :: mesh
+      type (mpas_pool_type), intent(in) :: configs
+
+      integer :: iCell,iEdge, cell1, cell2
+      integer, pointer :: nEdges, nCells
+      integer, dimension(:,:), pointer :: cellsOnEdge
+      real (kind=RKIND), dimension(:), pointer :: meshDensity, meshScalingDel2, meshScalingDel4
+      real (kind=RKIND), dimension(:), pointer :: meshScalingRegionalCell, meshScalingRegionalEdge
+      logical, pointer :: config_h_ScaleWithMesh
+
+      call mpas_pool_get_array(mesh, 'meshDensity', meshDensity)
+      call mpas_pool_get_array(mesh, 'meshScalingDel2', meshScalingDel2)
+      call mpas_pool_get_array(mesh, 'meshScalingDel4', meshScalingDel4)
+      call mpas_pool_get_array(mesh, 'meshScalingRegionalCell', meshScalingRegionalCell)
+      call mpas_pool_get_array(mesh, 'meshScalingRegionalEdge', meshScalingRegionalEdge)
+      call mpas_pool_get_array(mesh, 'cellsOnEdge', cellsOnEdge)
+
+      call mpas_pool_get_dimension(mesh, 'nEdges', nEdges)
+      call mpas_pool_get_dimension(mesh, 'nCells', nCells)
+
+      call mpas_pool_get_config(configs, 'config_h_ScaleWithMesh', config_h_ScaleWithMesh)
+
+      !
+      ! Compute the scaling factors to be used in the del2 and del4 dissipation
+      !
+      meshScalingDel2(:) = 1.0
+      meshScalingDel4(:) = 1.0
+      if (config_h_ScaleWithMesh) then
+         do iEdge=1,nEdges
+            cell1 = cellsOnEdge(1,iEdge)
+            cell2 = cellsOnEdge(2,iEdge)
+            meshScalingDel2(iEdge) = 1.0 / ( (meshDensity(cell1) + meshDensity(cell2) )/2.0)**0.25
+            meshScalingDel4(iEdge) = 1.0 / ( (meshDensity(cell1) + meshDensity(cell2) )/2.0)**0.75
+         end do
+      end if
+
+      !
+      ! Compute the scaling factors to be used in relaxation zone of regional configuration
+      !
+      meshScalingRegionalCell(:) = 1.0
+      meshScalingRegionalEdge(:) = 1.0
+      if (config_h_ScaleWithMesh) then
+         do iEdge=1,nEdges
+            cell1 = cellsOnEdge(1,iEdge)
+            cell2 = cellsOnEdge(2,iEdge)
+            meshScalingRegionalEdge(iEdge) = 1.0 / ( (meshDensity(cell1) + meshDensity(cell2) )/2.0)**0.25
+         end do
+
+         do iCell=1,nCells
+            meshScalingRegionalCell(iCell) = 1.0 / (meshDensity(iCell))**0.25
+         end do
+      end if
+
+   end subroutine atm_compute_mesh_scaling
+
+
+   subroutine atm_compute_signs(mesh)
+
+      implicit none
+
+      type (mpas_pool_type), intent(inout) :: mesh
+
+      integer :: i, j, iCell, iVtx
+      integer, pointer :: nCells, nVertices, nEdges, vertexDegree
+      integer, dimension(:), pointer :: nEdgesOnCell
+      integer, dimension(:,:), pointer :: edgesOnVertex, verticesOnEdge, cellsOnEdge, edgesOnCell
+      integer, dimension(:,:), pointer :: verticesOnCell, cellsOnVertex, kiteForCell
+      real (kind=RKIND), dimension(:,:), pointer :: edgesOnVertex_sign, edgesOnCell_sign
+      real (kind=RKIND), dimension(:,:,:), pointer :: zb, zb3, zb_cell, zb3_cell
+
+
+      call mpas_pool_get_array(mesh, 'edgesOnVertex', edgesOnVertex)
+      call mpas_pool_get_array(mesh, 'verticesOnEdge', verticesOnEdge)
+      call mpas_pool_get_array(mesh, 'nEdgesOnCell', nEdgesOnCell)
+      call mpas_pool_get_array(mesh, 'edgesOnCell', edgesOnCell)
+      call mpas_pool_get_array(mesh, 'cellsOnEdge', cellsOnEdge)
+      call mpas_pool_get_array(mesh, 'verticesOnCell', verticesOnCell)
+      call mpas_pool_get_array(mesh, 'cellsOnVertex', cellsOnVertex)
+      call mpas_pool_get_array(mesh, 'edgesOnVertex_sign', edgesOnVertex_sign)
+      call mpas_pool_get_array(mesh, 'edgesOnCell_sign', edgesOnCell_sign)
+      call mpas_pool_get_array(mesh, 'kiteForCell', kiteForCell)
+      call mpas_pool_get_array(mesh, 'zb', zb)
+      call mpas_pool_get_array(mesh, 'zb3', zb3)
+      call mpas_pool_get_array(mesh, 'zb_cell', zb_cell)
+      call mpas_pool_get_array(mesh, 'zb3_cell', zb3_cell)
+
+      call mpas_pool_get_dimension(mesh, 'nCells', nCells)
+      call mpas_pool_get_dimension(mesh, 'nVertices', nVertices)
+      call mpas_pool_get_dimension(mesh, 'nEdges', nEdges)
+      call mpas_pool_get_dimension(mesh, 'vertexDegree', vertexDegree)
+
+
+      do iVtx=1,nVertices
+         do i=1,vertexDegree
+            if (edgesOnVertex(i,iVtx) <= nEdges) then
+               if (iVtx == verticesOnEdge(2,edgesOnVertex(i,iVtx))) then
+                  edgesOnVertex_sign(i,iVtx) = 1.0
+               else
+                  edgesOnVertex_sign(i,iVtx) = -1.0
+               end if
+            else
+               edgesOnVertex_sign(i,iVtx) = 0.0
+            end if
+         end do
+      end do
+
+      do iCell=1,nCells
+         do i=1,nEdgesOnCell(iCell)
+            if (edgesOnCell(i,iCell) <= nEdges) then
+               if (iCell == cellsOnEdge(1,edgesOnCell(i,iCell))) then
+                  edgesOnCell_sign(i,iCell) = 1.0
+                  zb_cell(:,i,iCell) = zb(:,1,edgesOnCell(i,iCell))
+                  zb3_cell(:,i,iCell) = zb3(:,1,edgesOnCell(i,iCell))
+               else
+                  edgesOnCell_sign(i,iCell) = -1.0
+                  zb_cell(:,i,iCell) = zb(:,2,edgesOnCell(i,iCell))
+                  zb3_cell(:,i,iCell) = zb3(:,2,edgesOnCell(i,iCell))
+               end if
+            else
+               edgesOnCell_sign(i,iCell) = 0.0
+            end if
+         end do
+      end do
+
+      do iCell=1,nCells
+         do i=1,nEdgesOnCell(iCell)
+            iVtx = verticesOnCell(i,iCell)
+            if (iVtx <= nVertices) then
+               do j=1,vertexDegree
+                  if (iCell == cellsOnVertex(j,iVtx)) then
+                     kiteForCell(i,iCell) = j
+                     exit
+                  end if
+               end do
+               if (j > vertexDegree) then
+                  call mpas_log_write('Unexpected error while identifying kiteForCell', messageType=MPAS_LOG_ERR)
+               end if
+            else
+               kiteForCell(i,iCell) = 1
+            end if
+         end do
+      end do
+
+   end subroutine atm_compute_signs
+
+
+   subroutine atm_compute_damping_coefs(mesh, configs)
+
+      implicit none
+
+      type (mpas_pool_type), intent(inout) :: mesh
+      type (mpas_pool_type), intent(in) :: configs
+
+      integer :: iCell, k
+      integer, pointer :: nCells, nVertLevels
+      real (kind=RKIND), pointer :: config_xnutr, config_zd
+      real (kind=RKIND) :: z, zt, m1, pii
+      real (kind=RKIND), dimension(:,:), pointer :: dss, zgrid
+      real (kind=RKIND), dimension(:), pointer :: meshDensity
+      real (kind=RKIND) :: dx_scale_power
+
+      m1 = -1.0
+      pii = acos(m1)
+
+      call mpas_pool_get_dimension(mesh, 'nCells', nCells)
+      call mpas_pool_get_dimension(mesh, 'nVertLevels', nVertLevels)
+
+      call mpas_pool_get_array(mesh, 'meshDensity', meshDensity)
+      call mpas_pool_get_array(mesh, 'dss', dss)
+      call mpas_pool_get_array(mesh, 'zgrid', zgrid)
+
+      call mpas_pool_get_config(configs, 'config_zd', config_zd)
+      call mpas_pool_get_config(configs, 'config_xnutr', config_xnutr)
+
+      dx_scale_power = 1.0
+      dss(:,:) = 0.0
+      do iCell=1,nCells
+         zt = zgrid(nVertLevels+1,iCell)
+         do k=1,nVertLevels
+            z = 0.5*(zgrid(k,iCell) + zgrid(k+1,iCell))
+            if (z > config_zd) then
+               dss(k,iCell) = config_xnutr*sin(0.5*pii*(z-config_zd)/(zt-config_zd))**2.0
+               dss(k,iCell) = dss(k,iCell) / meshDensity(iCell)**(0.25*dx_scale_power)
+            end if
+         end do
+      end do
+
+   end subroutine atm_compute_damping_coefs
+
+
+   subroutine atm_adv_coef_compression( mesh )
+
+      implicit none
+
+      type (mpas_pool_type), intent(inout) :: mesh
+
+
+      real (kind=RKIND), dimension(:,:,:), pointer :: deriv_two
+      real (kind=RKIND), dimension(:,:), pointer :: adv_coefs, adv_coefs_3rd
+      integer, dimension(:,:), pointer :: cellsOnCell, cellsOnEdge, advCellsForEdge
+      integer, dimension(:), pointer :: nEdgesOnCell, nAdvCellsForEdge
+      real (kind=RKIND), dimension(:), pointer :: dcEdge, dvEdge
+
+      integer :: cell1, cell2, iEdge, n, i, j, j_in, iCell
+      integer, pointer :: nCells, nEdges
+      integer :: cell_list(20)
+      logical :: addcell
+
+
+      call mpas_pool_get_array(mesh, 'deriv_two', deriv_two)
+      call mpas_pool_get_array(mesh, 'adv_coefs', adv_coefs)
+      call mpas_pool_get_array(mesh, 'adv_coefs_3rd', adv_coefs_3rd)
+      call mpas_pool_get_array(mesh, 'cellsOnCell', cellsOnCell)
+      call mpas_pool_get_array(mesh, 'cellsOnEdge', cellsOnEdge)
+      call mpas_pool_get_array(mesh, 'advCellsForEdge', advCellsForEdge)
+      call mpas_pool_get_array(mesh, 'nEdgesOnCell', nEdgesOnCell)
+      call mpas_pool_get_array(mesh, 'nAdvCellsForEdge', nAdvCellsForEdge)
+      call mpas_pool_get_array(mesh, 'dcEdge', dcEdge)
+      call mpas_pool_get_array(mesh, 'dvEdge', dvEdge)
+
+      call mpas_pool_get_dimension(mesh, 'nCells', nCells)
+      call mpas_pool_get_dimension(mesh, 'nEdges', nEdges)
+
+      do iEdge = 1, nEdges
+         nAdvCellsForEdge(iEdge) = 0
+         cell1 = cellsOnEdge(1,iEdge)
+         cell2 = cellsOnEdge(2,iEdge)
+         !
+         ! do only if this edge flux is needed to update owned cells
+         !
+         if (cell1 <= nCells .or. cell2 <= nCells) then
+ 
+            cell_list(1) = cell1
+            cell_list(2) = cell2
+            n = 2 
+  
+          !  add cells surrounding cell 1.  n is number of cells currently in list
+            do i = 1, nEdgesOnCell(cell1)
+               if (cellsOnCell(i,cell1) /= cell2) then
+                  n = n + 1
+                  cell_list(n) = cellsOnCell(i,cell1)
+               end if
+            end do
+  
+          !  add cells surrounding cell 2 (brute force approach)
+            do iCell = 1, nEdgesOnCell(cell2)
+               addcell = .true.
+               do i=1,n
+                  if (cell_list(i) == cellsOnCell(iCell,cell2)) addcell = .false.
+               end do
+               if (addcell) then
+                  n = n+1
+                  cell_list(n) = cellsOnCell(iCell,cell2)
+               end if
+            end do
+  
+  
+            nAdvCellsForEdge(iEdge) = n
+            do iCell = 1, nAdvCellsForEdge(iEdge)
+               advCellsForEdge(iCell,iEdge) = cell_list(iCell)
+            end do
+  
+          ! we have the ordered list, now construct coefficients
+  
+            adv_coefs(:,iEdge) = 0.
+            adv_coefs_3rd(:,iEdge) = 0.
+          
+          ! pull together third and fourth order contributions to the flux
+          ! first from cell1
+  
+            j_in = 0
+            do j=1, n
+               if( cell_list(j) == cell1 ) j_in = j
+            end do
+            adv_coefs    (j_in,iEdge) = adv_coefs    (j_in,iEdge) + deriv_two(1,1,iEdge)
+            adv_coefs_3rd(j_in,iEdge) = adv_coefs_3rd(j_in,iEdge) + deriv_two(1,1,iEdge)
+  
+            do iCell = 1, nEdgesOnCell(cell1)
+               j_in = 0
+               do j=1, n
+                 if( cell_list(j) == cellsOnCell(iCell,cell1) ) j_in = j
+               end do
+               adv_coefs    (j_in,iEdge) = adv_coefs    (j_in,iEdge) + deriv_two(iCell+1,1,iEdge)
+               adv_coefs_3rd(j_in,iEdge) = adv_coefs_3rd(j_in,iEdge) + deriv_two(iCell+1,1,iEdge)
+            end do
+  
+          ! pull together third and fourth order contributions to the flux
+          ! now from cell2
+  
+            j_in = 0
+            do j=1, n
+               if( cell_list(j) == cell2 ) j_in = j
+            end do
+            adv_coefs    (j_in,iEdge) = adv_coefs    (j_in,iEdge) + deriv_two(1,2,iEdge)
+            adv_coefs_3rd(j_in,iEdge) = adv_coefs_3rd(j_in,iEdge) - deriv_two(1,2,iEdge)
+  
+            do iCell = 1, nEdgesOnCell(cell2)
+               j_in = 0
+               do j=1, n
+                  if( cell_list(j) == cellsOnCell(iCell,cell2) ) j_in = j
+               end do
+               adv_coefs    (j_in,iEdge) = adv_coefs    (j_in,iEdge) + deriv_two(iCell+1,2,iEdge)
+               adv_coefs_3rd(j_in,iEdge) = adv_coefs_3rd(j_in,iEdge) - deriv_two(iCell+1,2,iEdge)
+            end do
+  
+            do j = 1,n
+               adv_coefs    (j,iEdge) = - (dcEdge(iEdge) **2) * adv_coefs    (j,iEdge) / 12.
+               adv_coefs_3rd(j,iEdge) = - (dcEdge(iEdge) **2) * adv_coefs_3rd(j,iEdge) / 12.
+            end do
+  
+          ! 2nd order centered contribution - place this in the main flux weights
+  
+            j_in = 0
+            do j=1, n
+               if( cell_list(j) == cell1 ) j_in = j
+            end do
+            adv_coefs(j_in,iEdge) = adv_coefs(j_in,iEdge) + 0.5
+  
+            j_in = 0
+            do j=1, n
+               if( cell_list(j) == cell2 ) j_in = j
+            end do
+            adv_coefs(j_in,iEdge) = adv_coefs(j_in,iEdge) + 0.5
+  
+          !  multiply by edge length - thus the flux is just dt*ru times the results of the vector-vector multiply
+  
+            do j=1,n
+               adv_coefs    (j,iEdge) = dvEdge(iEdge) * adv_coefs    (j,iEdge)
+               adv_coefs_3rd(j,iEdge) = dvEdge(iEdge) * adv_coefs_3rd(j,iEdge)
+            end do
+ 
+         end if  ! only do for edges of owned-cells
+         
+      end do ! end loop over edges
+
+   end subroutine atm_adv_coef_compression
+
+
+   subroutine atm_couple_coef_3rd_order(mesh, configs)
+
+      implicit none
+
+      type (mpas_pool_type), intent(inout) :: mesh
+      type (mpas_pool_type), intent(in) :: configs
+
+      real (kind=RKIND), dimension(:,:), pointer :: adv_coefs_3rd
+      real (kind=RKIND), dimension(:,:,:), pointer :: zb3_cell
+      real (kind=RKIND), pointer :: config_coef_3rd_order
+
+      call mpas_pool_get_array(mesh, 'zb3_cell', zb3_cell)
+      call mpas_pool_get_array(mesh, 'adv_coefs_3rd', adv_coefs_3rd)
+
+      call mpas_pool_get_config(configs, 'config_coef_3rd_order', config_coef_3rd_order)
+
+      adv_coefs_3rd(:,:) = config_coef_3rd_order * adv_coefs_3rd(:,:)
+      zb3_cell(:,:,:) = config_coef_3rd_order * zb3_cell(:,:,:)
+
+   end subroutine atm_couple_coef_3rd_order
+
+
+   !-----------------------------------------------------------------------
+   !  routine mpas_atm_run_compatibility
+   !
+   !> \brief Checks input fields and options for compatibility
+   !> \author Michael Duda
+   !> \date   22 October 2018
+   !> \details
+   !>  This routine checks the input fields and run-time options provided
+   !>  by the user for compatibility. For example, two run-time options may
+   !>  be mutually exclusive, or an option may require that a certain input
+   !>  field is provided.
+   !>
+   !>  A value of 0 is returned if there are no incompatibilities among
+   !>  the provided input fields and run-time options, and a non-zero value
+   !>  otherwise.
+   !
+   !-----------------------------------------------------------------------
+   subroutine mpas_atm_run_compatibility(dminfo, blockList, streamManager, ierr)
+
+#ifdef DO_PHYSICS
+      use mpas_atmphys_control, only : physics_compatibility_check
+#endif
+      use mpas_atm_boundaries, only : mpas_atm_bdy_checks
+      use atm_time_integration, only : mpas_atm_dynamics_checks
+
+      implicit none
+
+      type (dm_info), pointer :: dminfo
+      type (block_type), pointer :: blockList
+      type (MPAS_streamManager_type), pointer :: streamManager
+      integer, intent(out) :: ierr
+
+      integer :: local_ierr
+
+      ierr = 0
+
+#ifdef DO_PHYSICS
+      !
+      ! Physics specific checks found in physics/mpas_atmphys_control.F
+      !
+      call physics_compatibility_check(dminfo, blockList, streamManager, local_ierr)
+      ierr = ierr + local_ierr
+#endif
+
+      !
+      ! Checks for limited-area simulations
+      !
+      call mpas_atm_bdy_checks(dminfo, blockList, streamManager, local_ierr)
+      ierr = ierr + local_ierr
+
+      !
+      ! Checks for dynamics options
+      !
+      call mpas_atm_dynamics_checks(dminfo, blockList, streamManager, local_ierr)
+      ierr = ierr + local_ierr
+
+   end subroutine mpas_atm_run_compatibility
+
+end module atm_core
+
+
+#else
 #ifdef DO_PHYSICS
          block_ptr => domain % blocklist
          do while (associated(block_ptr))
@@ -1567,3 +2208,5 @@ module atm_core
 
 end module atm_core
 
+
+#endif

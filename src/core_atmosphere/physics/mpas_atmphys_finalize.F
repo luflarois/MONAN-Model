@@ -56,8 +56,14 @@
  if(trim(config_lsm_scheme) == 'sf_noahmp') &
     call sf_noahmp_deallocate
 
+#ifdef DO_GOCART2G
+ if(trim(config_microp_scheme) == 'mp_thompson'          .or. &
+    trim(config_microp_scheme) == 'mp_thompson_aerosols' .or. &
+    trim(config_microp_scheme) == 'mp_thompson_gocart2G') then
+#else
  if(trim(config_microp_scheme) == 'mp_thompson'         .or. &
     trim(config_microp_scheme) == 'mp_thompson_aerosols') then
+#endif
     call mp_thompson_deallocate
  endif
 

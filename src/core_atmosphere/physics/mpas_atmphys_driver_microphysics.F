@@ -15,6 +15,12 @@
  use mpas_atmphys_init_microphysics
  use mpas_atmphys_interface
  use mpas_atmphys_vars
+#ifdef DO_GOCART2G
+
+#ifdef DO_GOCART2G
+ use mpas_chemistry_gocart2G_vars
+#endif
+#endif
 
 !wrf physics:
  use module_mp_kessler
@@ -127,7 +133,11 @@
  if(.not.allocated(rainncv_p)) allocate(rainncv_p(ims:ime,jms:jme))
 
  microp_select: select case(trim(microp_scheme))
+#ifdef DO_GOCART2G
+    case ("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G","mp_wsm6")
+#else
     case ("mp_thompson","mp_thompson_aerosols","mp_wsm6")
+#endif
        !mass mixing ratios:
        if(.not.allocated(qi_p)) allocate(qi_p(ims:ime,kms:kme,jms:jme))
        if(.not.allocated(qs_p)) allocate(qs_p(ims:ime,kms:kme,jms:jme))
@@ -150,11 +160,22 @@
        if(.not.allocated(evapprod_p)) allocate(evapprod_p(ims:ime,kms:kme,jms:jme))
 
     microp2_select: select case(trim(microp_scheme))
+#ifdef DO_GOCART2G
+       case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G")
+#else
        case("mp_thompson","mp_thompson_aerosols")
+#endif
           if(.not.allocated(ntc_p)) allocate(ntc_p(ims:ime,jms:jme))
           if(.not.allocated(muc_p)) allocate(muc_p(ims:ime,jms:jme))
           if(.not.allocated(ni_p) ) allocate(ni_p(ims:ime,kms:kme,jms:jme))
           if(.not.allocated(nr_p) ) allocate(nr_p(ims:ime,kms:kme,jms:jme))
+#ifdef DO_GOCART2G
+
+          if(.not.allocated(prcpfluxr_p)) allocate(prcpfluxr_p(ims:ime,kms:kme,jms:jme))
+          if(.not.allocated(prcpfluxi_p)) allocate(prcpfluxi_p(ims:ime,kms:kme,jms:jme))
+          if(.not.allocated(prcpfluxs_p)) allocate(prcpfluxs_p(ims:ime,kms:kme,jms:jme))
+          if(.not.allocated(prcpfluxg_p)) allocate(prcpfluxg_p(ims:ime,kms:kme,jms:jme))
+#endif
 
           microp3_select: select case(trim(microp_scheme))
              case("mp_thompson_aerosols")
@@ -163,6 +184,13 @@
                 if(.not.allocated(nc_p)    ) allocate(nc_p(ims:ime,kms:kme,jms:jme)  )
                 if(.not.allocated(nifa_p)  ) allocate(nifa_p(ims:ime,kms:kme,jms:jme))
                 if(.not.allocated(nwfa_p)  ) allocate(nwfa_p(ims:ime,kms:kme,jms:jme))
+#ifdef DO_GOCART2G
+
+              case("mp_thompson_gocart2G")
+                if(.not.allocated(nc_p)  ) allocate(nc_p(ims:ime,kms:kme,jms:jme)  )
+                if(.not.allocated(nifa_p)) allocate(nifa_p(ims:ime,kms:kme,jms:jme))
+                if(.not.allocated(nwfa_p)) allocate(nwfa_p(ims:ime,kms:kme,jms:jme))
+#endif
 
              case default
           end select microp3_select
@@ -208,7 +236,11 @@
  if(allocated(rainncv_p)) deallocate(rainncv_p)
 
  microp_select: select case(trim(microp_scheme))
+#ifdef DO_GOCART2G
+    case ("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G","mp_wsm6")
+#else
     case ("mp_thompson","mp_thompson_aerosols","mp_wsm6")
+#endif
        !mass mixing ratios:
        if(allocated(qi_p)) deallocate(qi_p)
        if(allocated(qs_p)) deallocate(qs_p)
@@ -231,11 +263,22 @@
        if(allocated(evapprod_p)) deallocate(evapprod_p)
 
     microp2_select: select case(trim(microp_scheme))
+#ifdef DO_GOCART2G
+       case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G")
+#else
        case("mp_thompson","mp_thompson_aerosols")
+#endif
           if(allocated(ntc_p)) deallocate(ntc_p)
           if(allocated(muc_p)) deallocate(muc_p)
           if(allocated(ni_p) ) deallocate(ni_p )
           if(allocated(nr_p) ) deallocate(nr_p )
+#ifdef DO_GOCART2G
+
+          if(allocated(prcpfluxr_p)) deallocate(prcpfluxr_p)
+          if(allocated(prcpfluxi_p)) deallocate(prcpfluxi_p)
+          if(allocated(prcpfluxs_p)) deallocate(prcpfluxs_p)
+          if(allocated(prcpfluxg_p)) deallocate(prcpfluxg_p)
+#endif
 
           microp3_select: select case(trim(microp_scheme))
              case("mp_thompson_aerosols")
@@ -244,6 +287,13 @@
                 if(allocated(nc_p)    ) deallocate(nc_p    )
                 if(allocated(nifa_p)  ) deallocate(nifa_p  )
                 if(allocated(nwfa_p)  ) deallocate(nwfa_p  )
+#ifdef DO_GOCART2G
+
+              case("mp_thompson_gocart2G")
+                if(allocated(nc_p)  ) deallocate(nc_p  )
+                if(allocated(nifa_p)) deallocate(nifa_p)
+                if(allocated(nwfa_p)) deallocate(nwfa_p)
+#endif
 
              case default
           end select microp3_select
@@ -272,6 +322,9 @@
  type(mpas_pool_type),intent(inout):: state
 
 !local pointer:
+#ifdef DO_GOCART2G
+ logical:: do_gocart2G
+#endif
  logical,pointer:: do_restart
  character(len=StrKIND),pointer:: microp_scheme
 
@@ -291,13 +344,24 @@
  call mpas_pool_get_config(configs,'config_do_restart'   ,do_restart   )
 
  microp_select: select case(trim(microp_scheme))
+#ifdef DO_GOCART2G
+    case("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G")
+#else
     case("mp_thompson","mp_thompson_aerosols")
+#endif
        call thompson_init(l_mp_tables)
        call init_thompson_clouddroplets_forMPAS(mesh,sfc_input,diag_physics)
 
        microp2_select: select case(trim(microp_scheme))
+#ifdef DO_GOCART2G
+          case("mp_thompson_aerosols","mp_thompson_gocart2G")
+             do_gocart2G = .false.
+             if(trim(microp_scheme) == "mp_thompson_gocart2G") do_gocart2G = .true.
+             call init_thompson_aerosols_forMPAS(do_restart,do_gocart2G,dminfo,mesh,state,time_lev,diag_physics)
+#else
           case("mp_thompson_aerosols")
              call init_thompson_aerosols_forMPAS(do_restart,dminfo,mesh,state,time_lev,diag_physics)
+#endif
 
           case default
        end select microp2_select
@@ -314,7 +378,15 @@
  end subroutine init_microphysics
 
 !=================================================================================================================
+#ifdef DO_GOCART2G
+! 20260430_rkumar_start
+! subroutine driver_microphysics(configs,mesh,state,time_lev,diag,diag_physics,tend_physics,tend,itimestep,its,ite)
+ subroutine driver_microphysics(configs,mesh,state,time_lev,diag,diag_physics,tend_physics, &
+                                tend,itimestep,block_structs,its,ite)
+! 20260430_rkumar_end
+#else
  subroutine driver_microphysics(configs,mesh,state,time_lev,diag,diag_physics,tend_physics,tend,itimestep,its,ite)
+#endif
 !=================================================================================================================
 
  use mpas_constants, only : rvord
@@ -334,11 +406,30 @@
  type(mpas_pool_type),intent(inout):: tend_physics
  type(mpas_pool_type),intent(inout):: tend
 
+#ifdef DO_GOCART2G
+! 20260430_rkumar_start
+ type(mpas_pool_type), intent(inout) :: block_structs
+ type (mpas_pool_type), pointer :: NI2G_diags, SU2G_diags, CA2G_bc_diags, &
+                                   CA2G_br_diags, CA2G_oc_diags, DU2G_diags, SS2G_diags
+ real(kind=RKIND), dimension(:), pointer :: niWT_bin1, niWT_bin2, niWT_bin3, nh3WT, nh4WT, &
+                                            suWT_so2, suWT_so4, suWT_dms, suWT_msa, &
+                                            bcWT_phobic, bcWT_philic, brWT_phobic, brWT_philic, &
+                                            ocWT_phobic, ocWT_philic, duWT_bin1, duWT_bin2, &
+                                            duWT_bin3, duWT_bin4, duWT_bin5, ssWT_bin1, &
+                                            ssWT_bin2, ssWT_bin3, ssWT_bin4, ssWT_bin5
+ integer :: ic, idx, offset
+ real(kind=RKIND) :: col_mass_before, col_mass_after
+! 20260430_rkumar_end
+
+#endif
 !local pointers:
  character(len=StrKIND),pointer:: microp_scheme
 
 !local variables and arrays:
  integer:: istep
+#ifdef DO_GOCART2G
+ integer:: i,j,k
+#endif
 
 !CCPP-compliant flags:
  character(len=StrKIND):: errmsg
@@ -389,6 +480,23 @@
        istep = 1
        do while (istep .le. n_microp)
        call mp_gt_driver( &
+#ifdef DO_GOCART2G
+                  th       = th_p        , qv        = qv_p        , qc         = qc_p         , &
+                  qr       = qr_p        , qi        = qi_p        , qs         = qs_p         , &
+                  qg       = qg_p        , ni        = ni_p        , nr         = nr_p         , &
+                  pii      = pi_p        , p         = pres_p      , dz         = dz_p         , &
+                  w        = w_p         , dt_in     = dt_microp   , itimestep  = itimestep    , &
+                  rainnc   = rainnc_p    , rainncv   = rainncv_p   , snownc     = snownc_p     , &
+                  snowncv  = snowncv_p   , graupelnc = graupelnc_p , graupelncv = graupelncv_p , &
+                  sr       = sr_p        , rainprod  = rainprod_p  , evapprod   = evapprod_p   , &
+                  re_cloud = recloud_p   , re_ice    = reice_p     , re_snow    = resnow_p     , &
+                  has_reqc = has_reqc    , has_reqi  = has_reqi    , has_reqs   = has_reqs     , &
+                  ntc      = ntc_p       , muc       = muc_p       , pflrain    = prcpfluxr_p  , &
+                  pflice   = prcpfluxi_p , pflsnow   = prcpfluxs_p , pflgraul   = prcpfluxg_p  , &
+                  ids = ids , ide = ide , jds = jds , jde = jde , kds = kds , kde = kde        , &
+                  ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme        , &
+                  its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte          &
+#else
                   th        = th_p        , qv         = qv_p         , qc         = qc_p         , &
                   qr        = qr_p        , qi         = qi_p         , qs         = qs_p         , &
                   qg        = qg_p        , ni         = ni_p         , nr         = nr_p         , &
@@ -403,6 +511,7 @@
                   ids = ids , ide = ide , jds = jds , jde = jde , kds = kds , kde = kde           , &
                   ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme           , &
                   its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte             &
+#endif
                            )
        istep = istep + 1
        enddo
@@ -413,6 +522,25 @@
        istep = 1
        do while (istep .le. n_microp)
        call mp_gt_driver( &
+#ifdef DO_GOCART2G
+                  th       = th_p        , qv        = qv_p        , qc         = qc_p         , &
+                  qr       = qr_p        , qi        = qi_p        , qs         = qs_p         , &
+                  qg       = qg_p        , ni        = ni_p        , nr         = nr_p         , &
+                  pii      = pi_p        , p         = pres_p      , dz         = dz_p         , &
+                  w        = w_p         , dt_in     = dt_microp   , itimestep  = itimestep    , &
+                  rainnc   = rainnc_p    , rainncv   = rainncv_p   , snownc     = snownc_p     , &
+                  snowncv  = snowncv_p   , graupelnc = graupelnc_p , graupelncv = graupelncv_p , &
+                  sr       = sr_p        , rainprod  = rainprod_p  , evapprod   = evapprod_p   , &
+                  re_cloud = recloud_p   , re_ice    = reice_p     , re_snow    = resnow_p     , &
+                  has_reqc = has_reqc    , has_reqi  = has_reqi    , has_reqs   = has_reqs     , &
+                  nc       = nc_p        , nifa      = nifa_p      , nwfa       = nwfa_p       , &
+                  nifa2d   = nifa2d_p    , nwfa2d    = nwfa2d_p    , ntc        = ntc_p        , &
+                  muc      = muc_p       , pflrain   = prcpfluxr_p , pflice     = prcpfluxi_p  , &
+                  pflsnow  = prcpfluxs_p , pflgraul  = prcpfluxg_p                             , &
+                  ids = ids , ide = ide , jds = jds , jde = jde , kds = kds , kde = kde        , &
+                  ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme        , &
+                  its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte          &
+#else
                   th        = th_p        , qv         = qv_p         , qc         = qc_p         , &
                   qr        = qr_p        , qi         = qi_p         , qs         = qs_p         , &
                   qg        = qg_p        , ni         = ni_p         , nr         = nr_p         , &
@@ -429,10 +557,197 @@
                   ids = ids , ide = ide , jds = jds , jde = jde , kds = kds , kde = kde           , &
                   ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme           , &
                   its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte             &
+#endif
                            )
           istep = istep + 1
           enddo
           call mpas_timer_stop('mp_thompson_aerosols')
+#ifdef DO_GOCART2G
+
+    case ("mp_thompson_gocart2G")
+       call mpas_timer_start('mp_thompson_gocart2G')
+#ifdef DO_GOCART2G
+! 20260430_rkumar_start             
+! --- 1. Retrieve all the pointers from MPAS pools
+       call mpas_pool_get_subpool(block_structs, 'NI2G_diags', NI2G_diags)
+       call mpas_pool_get_subpool(block_structs, 'SU2G_diags', SU2G_diags)
+       call mpas_pool_get_subpool(block_structs, 'CA2G_bc_diags', CA2G_bc_diags)
+       call mpas_pool_get_subpool(block_structs, 'CA2G_br_diags', CA2G_br_diags)
+       call mpas_pool_get_subpool(block_structs, 'CA2G_oc_diags', CA2G_oc_diags)
+       call mpas_pool_get_subpool(block_structs, 'DU2G_diags', DU2G_diags)
+       call mpas_pool_get_subpool(block_structs, 'SS2G_diags', SS2G_diags)
+
+       call mpas_pool_get_array(NI2G_diags, 'niWT_bin1', niWT_bin1) 
+       call mpas_pool_get_array(NI2G_diags, 'niWT_bin2', niWT_bin2)
+       call mpas_pool_get_array(NI2G_diags, 'niWT_bin3', niWT_bin3) 
+       call mpas_pool_get_array(NI2G_diags, 'nh3WT', nh3WT)
+       call mpas_pool_get_array(NI2G_diags, 'nh4WT', nh4WT)
+       call mpas_pool_get_array(SU2G_diags, 'suWT_so2', suWT_so2) 
+       call mpas_pool_get_array(SU2G_diags, 'suWT_so4', suWT_so4)
+       call mpas_pool_get_array(SU2G_diags, 'suWT_dms', suWT_dms) 
+       call mpas_pool_get_array(SU2G_diags, 'suWT_msa', suWT_msa)
+       call mpas_pool_get_array(CA2G_bc_diags, 'bcWT_phobic', bcWT_phobic) 
+       call mpas_pool_get_array(CA2G_bc_diags, 'bcWT_philic', bcWT_philic)
+       call mpas_pool_get_array(CA2G_br_diags, 'brWT_phobic', brWT_phobic)
+       call mpas_pool_get_array(CA2G_br_diags, 'brWT_philic', brWT_philic)
+       call mpas_pool_get_array(CA2G_oc_diags, 'ocWT_phobic', ocWT_phobic) 
+       call mpas_pool_get_array(CA2G_oc_diags, 'ocWT_philic', ocWT_philic)
+       call mpas_pool_get_array(DU2G_diags, 'duWT_bin1', duWT_bin1) 
+       call mpas_pool_get_array(DU2G_diags, 'duWT_bin2', duWT_bin2)
+       call mpas_pool_get_array(DU2G_diags, 'duWT_bin3', duWT_bin3) 
+       call mpas_pool_get_array(DU2G_diags, 'duWT_bin4', duWT_bin4)
+       call mpas_pool_get_array(DU2G_diags, 'duWT_bin5', duWT_bin5)
+       call mpas_pool_get_array(SS2G_diags, 'ssWT_bin1', ssWT_bin1) 
+       call mpas_pool_get_array(SS2G_diags, 'ssWT_bin2', ssWT_bin2)
+       call mpas_pool_get_array(SS2G_diags, 'ssWT_bin3', ssWT_bin3) 
+       call mpas_pool_get_array(SS2G_diags, 'ssWT_bin4', ssWT_bin4)
+       call mpas_pool_get_array(SS2G_diags, 'ssWT_bin5', ssWT_bin5)
+
+       offset = lbound(niWT_bin1, 1) - its
+
+! --- 2. LOAD THE STATE AND CALCULATE COLUMN MASS BEFORE (Add to Pointer) ---
+       call mpas_chem_gocart2G%gocart2G_forMPASthom(state,time_lev)
+          do ic = 1, mpas_chem_gocart2G%nchem
+             do i = its, ite
+                idx = i + offset
+                col_mass_before = 0.0_RKIND
+                do k = kts, kte
+                   col_mass_before = col_mass_before + mpas_chem_gocart2G%chem_mr(i,k,ic) * rho_p(i,k,1) * dz_p(i,k,1)
+                end do
+                
+                select case(ic)
+                   case(1);     bcWT_phobic(idx) = bcWT_phobic(idx) + col_mass_before
+                   case(2);     bcWT_philic(idx) = bcWT_philic(idx) + col_mass_before
+                   case(3);     brWT_phobic(idx) = brWT_phobic(idx) + col_mass_before
+                   case(4);     brWT_philic(idx) = brWT_philic(idx) + col_mass_before
+                   case(5);     ocWT_phobic(idx) = ocWT_phobic(idx) + col_mass_before
+                   case(6);     ocWT_philic(idx) = ocWT_philic(idx) + col_mass_before
+                   case(7);     duWT_bin1(idx)   = duWT_bin1(idx)   + col_mass_before
+                   case(8);     duWT_bin2(idx)   = duWT_bin2(idx)   + col_mass_before
+                   case(9);     duWT_bin3(idx)   = duWT_bin3(idx)   + col_mass_before
+                   case(10);    duWT_bin4(idx)   = duWT_bin4(idx)   + col_mass_before
+                   case(11);    duWT_bin5(idx)   = duWT_bin5(idx)   + col_mass_before
+                   case(12);    niWT_bin1(idx)   = niWT_bin1(idx)   + col_mass_before
+                   case(13);    niWT_bin2(idx)   = niWT_bin2(idx)   + col_mass_before
+                   case(14);    niWT_bin3(idx)   = niWT_bin3(idx)   + col_mass_before
+                   case(15,16); suWT_so2(idx)    = suWT_so2(idx)    + col_mass_before
+                   case(17,18); suWT_so4(idx)    = suWT_so4(idx)    + col_mass_before
+                   case(19);    ssWT_bin1(idx)   = ssWT_bin1(idx)   + col_mass_before
+                   case(20);    ssWT_bin2(idx)   = ssWT_bin2(idx)   + col_mass_before
+                   case(21);    ssWT_bin3(idx)   = ssWT_bin3(idx)   + col_mass_before
+                   case(22);    ssWT_bin4(idx)   = ssWT_bin4(idx)   + col_mass_before
+                   case(23);    ssWT_bin5(idx)   = ssWT_bin5(idx)   + col_mass_before
+                   case(24);    suWT_dms(idx)    = suWT_dms(idx)    + col_mass_before
+                   case(25);    suWT_msa(idx)    = suWT_msa(idx)    + col_mass_before
+                   case(26);    nh3WT(idx)       = nh3WT(idx)       + col_mass_before
+                   case(27);    nh4WT(idx)       = nh4WT(idx)       + col_mass_before
+                end select
+             end do
+          end do
+ 
+! 20260430_rkumar_end
+! --- 3. EXECUTE THOMPSON MICROPHYSICS SEQUENCE ---
+       do j = jts,jte
+          do i = its,ite
+             do k = kts,kte
+                nwfa_p(i,k,j) = mpas_chem_gocart2G%chem_nwfa(i,k)
+                nifa_p(i,k,j) = mpas_chem_gocart2G%chem_nifa(i,k)
+             enddo
+          enddo
+       enddo
+       istep = 1
+       do while (istep .le. n_microp)
+       call mp_gt_driver( &
+                  th       = th_p        , qv        = qv_p        , qc         = qc_p         , &
+                  qr       = qr_p        , qi        = qi_p        , qs         = qs_p         , &
+                  qg       = qg_p        , ni        = ni_p        , nr         = nr_p         , &
+                  pii      = pi_p        , p         = pres_p      , dz         = dz_p         , &
+                  w        = w_p         , dt_in     = dt_microp   , itimestep  = itimestep    , &
+                  rainnc   = rainnc_p    , rainncv   = rainncv_p   , snownc     = snownc_p     , &
+                  snowncv  = snowncv_p   , graupelnc = graupelnc_p , graupelncv = graupelncv_p , &
+                  sr       = sr_p        , rainprod  = rainprod_p  , evapprod   = evapprod_p   , &
+                  re_cloud = recloud_p   , re_ice    = reice_p     , re_snow    = resnow_p     , &
+                  has_reqc = has_reqc    , has_reqi  = has_reqi    , has_reqs   = has_reqs     , &
+                  nc       = nc_p        , ntc       = ntc_p       , muc        = muc_p        , &
+                  pflrain  = prcpfluxr_p , pflice    = prcpfluxi_p , pflsnow    = prcpfluxs_p  , &
+                  pflgraul = prcpfluxg_p , nwfa      = nwfa_p      , nifa       = nifa_p       , &
+                  ids = ids , ide = ide , jds = jds , jde = jde , kds = kds , kde = kde        , &
+                  ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme        , &
+                  its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte          &
+                           )
+       istep = istep + 1
+       enddo
+       do j = jts,jte
+! 20260429_rkumar_start: Large-scale Gas Scavenging
+          call gs_scavenging_thermo(its, ite, kts, kte, &
+                                    mpas_chem_gocart2G%nchem, dt_microp, itimestep, &
+                                    th_p(:,:,j), pi_p(:,:,j), rho_p(:,:,j), & 
+                                    dz_p(:,:,j), & ! <--- New: Passing layer thickness [m]
+                                    qc_p(:,:,j), qi_p(:,:,j), &
+                                    rainprod_p(:,:,j), rainncv_p(:,j), &
+                                    mpas_chem_gocart2G%chem_mr, &
+                                    mpas_chem_gocart2G%is_aerosol, &
+                                    mpas_chem_gocart2G%scav_data_gas)
+! 20260429_rkumar_end
+          do i = its,ite
+             do k = kts,kte
+                mpas_chem_gocart2G%chem_nwfa(i,k) = nwfa_p(i,k,j)
+                mpas_chem_gocart2G%chem_nifa(i,k) = nifa_p(i,k,j)
+             enddo
+          enddo
+       enddo
+       call mpas_chem_gocart2G%gocart2G_fromMPASthom(state,time_lev)
+
+! 20260430_rkumar_start
+! --- 4. CALCULATE COLUMN MASS AFTER (Subtract from Pointer) ---
+          do ic = 1, mpas_chem_gocart2G%nchem
+             do i = its, ite
+                idx = i + offset
+                col_mass_after = 0.0_RKIND
+                do k = kts, kte
+                   col_mass_after = col_mass_after + mpas_chem_gocart2G%chem_mr(i,k,ic) * rho_p(i,k,1) * dz_p(i,k,1)
+                end do
+    
+                select case(ic)
+                   case(1);     bcWT_phobic(idx) = (bcWT_phobic(idx) - col_mass_after) / dt_microp
+                   case(2);     bcWT_philic(idx) = (bcWT_philic(idx) - col_mass_after) / dt_microp
+                   case(3);     brWT_phobic(idx) = (brWT_phobic(idx) - col_mass_after) / dt_microp
+                   case(4);     brWT_philic(idx) = (brWT_philic(idx) - col_mass_after) / dt_microp
+                   case(5);     ocWT_phobic(idx) = (ocWT_phobic(idx) - col_mass_after) / dt_microp
+                   case(6);     ocWT_philic(idx) = (ocWT_philic(idx) - col_mass_after) / dt_microp
+                   case(7);     duWT_bin1(idx)   = (duWT_bin1(idx)   - col_mass_after) / dt_microp
+                   case(8);     duWT_bin2(idx)   = (duWT_bin2(idx)   - col_mass_after) / dt_microp
+                   case(9);     duWT_bin3(idx)   = (duWT_bin3(idx)   - col_mass_after) / dt_microp
+                   case(10);    duWT_bin4(idx)   = (duWT_bin4(idx)   - col_mass_after) / dt_microp
+                   case(11);    duWT_bin5(idx)   = (duWT_bin5(idx)   - col_mass_after) / dt_microp
+                   case(12);    niWT_bin1(idx)   = (niWT_bin1(idx)   - col_mass_after) / dt_microp
+                   case(13);    niWT_bin2(idx)   = (niWT_bin2(idx)   - col_mass_after) / dt_microp
+                   case(14);    niWT_bin3(idx)   = (niWT_bin3(idx)   - col_mass_after) / dt_microp
+                   case(15,16); suWT_so2(idx)    = (suWT_so2(idx)    - col_mass_after)
+                   case(17,18); suWT_so4(idx)    = (suWT_so4(idx)    - col_mass_after)
+                   case(19);    ssWT_bin1(idx)   = (ssWT_bin1(idx)   - col_mass_after) / dt_microp
+                   case(20);    ssWT_bin2(idx)   = (ssWT_bin2(idx)   - col_mass_after) / dt_microp
+                   case(21);    ssWT_bin3(idx)   = (ssWT_bin3(idx)   - col_mass_after) / dt_microp
+                   case(22);    ssWT_bin4(idx)   = (ssWT_bin4(idx)   - col_mass_after) / dt_microp
+                   case(23);    ssWT_bin5(idx)   = (ssWT_bin5(idx)   - col_mass_after) / dt_microp
+                   case(24);    suWT_dms(idx)    = (suWT_dms(idx)    - col_mass_after) / dt_microp
+                   case(25);    suWT_msa(idx)    = (suWT_msa(idx)    - col_mass_after) / dt_microp
+                   case(26);    nh3WT(idx)       = (nh3WT(idx)       - col_mass_after) / dt_microp
+                   case(27);    nh4WT(idx)       = (nh4WT(idx)       - col_mass_after) / dt_microp
+                end select
+             end do
+          end do   ! ic loop
+
+          ! --- 5. DIVIDE BY TIMESTEP TO GET FLUX (kg m-2 s-1) for SO2 and SO4 ---
+          do i = its, ite
+             idx = i + offset
+             suWT_so2(idx)    = suWT_so2(idx)    / dt_microp
+             suWT_so4(idx)    = suWT_so4(idx)    / dt_microp
+          end do 
+! 20260430_rkumar_end
+#endif
+       call mpas_timer_stop('mp_thompson_aerosols')
+#endif
 
     case ("mp_wsm6")
        call mpas_timer_start('mp_wsm6')
@@ -467,9 +782,16 @@
  if (l_diags) then
     !ensure that we only call compute_radar_reflectivity() if we are using an MPS that supports
     !the computation of simulated radar reflectivity:
+#ifdef DO_GOCART2G
+    if(trim(microp_scheme) == "mp_wsm6"              .or. &
+       trim(microp_scheme) == "mp_thompson"          .or. &
+       trim(microp_scheme) == "mp_thompson_aerosols" .or. &
+       trim(microp_scheme) == "mp_thompson_gocart2G") then
+#else
     if(trim(microp_scheme) == "mp_wsm6"     .or. &
        trim(microp_scheme) == "mp_thompson" .or. &
        trim(microp_scheme) == "mp_thompson_aerosols") then
+#endif
        call compute_radar_reflectivity(configs,diag_physics,its,ite)
     else
        call mpas_log_write('*** NOTICE: NOT computing simulated radar reflectivity')
@@ -541,7 +863,11 @@
 
 !variables specific to different cloud microphysics schemes:
  microp_select: select case(trim(microp_scheme))
+#ifdef DO_GOCART2G
+    case ("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G","mp_wsm6")
+#else
     case ("mp_thompson","mp_thompson_aerosols","mp_wsm6")
+#endif
        do j = jts, jte
        do i = its, ite
           snowncv_p(i,j)    = 0._RKIND
@@ -638,7 +964,11 @@
 
 !variables specific to different cloud microphysics schemes:
  microp_select: select case(trim(microp_scheme))
+#ifdef DO_GOCART2G
+    case ("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G","mp_wsm6")
+#else
     case ("mp_thompson","mp_thompson_aerosols","mp_wsm6")
+#endif
        do j = jts,jte
        do i = its,ite
           !time-step precipitation:
@@ -740,7 +1070,11 @@
        if(allocated(dBz1d)) deallocate(dBZ1d)
        if(allocated(zp)   ) deallocate(zp   )
 
+#ifdef DO_GOCART2G
+    case ("mp_thompson","mp_thompson_aerosols","mp_thompson_gocart2G")
+#else
     case ("mp_thompson","mp_thompson_aerosols")
+#endif
        if(.not.allocated(p1d)  ) allocate(p1d(kts:kte)  )
        if(.not.allocated(t1d)  ) allocate(t1d(kts:kte)  )
        if(.not.allocated(qv1d) ) allocate(qv1d(kts:kte) )
@@ -976,6 +1310,141 @@ do j=jts, jte
 end do
 end subroutine wrfcttcalc
 
+#ifdef DO_GOCART2G
+! 20260428_rkumar_start
+
+!=================================================================================================================
+subroutine gs_scavenging_thermo(its, ite, kts, kte, nchem, dt, itimestep, &
+                                     th_p, pi_p, rho, dz, qc, qi, rainprod, rainncv, &
+                                     chem, is_aerosol, scav_data_gas)
+!=================================================================================================================
+! Comprehensive Scavenging Routine (Grid-Scale Resolved Precipitation)
+! 1. Hydrophobic Aerosols: Harmonized Phase-Dependent Fine Washout (Laakso and UFS-scaled ratio)
+! 2. Gases: Dynamic T and dz dependent Henry's Law scavenging
+!=================================================================================================================
+        implicit none
+        integer, intent(in) :: its, ite, kts, kte, nchem, itimestep
+        real(kind=RKIND), intent(in) :: dt
+        real(kind=RKIND), dimension(its:ite, kts:kte), intent(in) :: th_p, pi_p, rho, dz, qc, qi, rainprod
+        real(kind=RKIND), dimension(its:ite), intent(in) :: rainncv
+        real(kind=RKIND), dimension(its:ite, kts:kte, nchem), intent(inout) :: chem
+        logical, dimension(nchem), intent(in) :: is_aerosol
+        real(kind=RKIND), dimension(6, nchem), intent(in) :: scav_data_gas
+
+        ! Local variables
+        integer :: i, k, jn
+        real(kind=RKIND) :: t_local, tfac, h_phys, h_star, k1, k2, h_ion, scav_eff
+        real(kind=RKIND) :: lambda, lambda_in, lambda_out, conv_factor
+        real(kind=RKIND) :: rain_mm_hr, total_water_vol
+        
+        ! Constants
+        real(kind=RKIND), parameter :: r_gas_const = 0.08206_RKIND  ! L*atm/(mol*K)
+        real(kind=RKIND), parameter :: laakso_a    = 1.0e-4_RKIND   ! s-1
+        real(kind=RKIND), parameter :: laakso_b    = 0.6_RKIND      ! unitless
+        real(kind=RKIND), parameter :: t_ref       = 298.15_RKIND   ! Kelvin
+
+        logical :: found_activity = .false. 
+
+        h_ion = 1.0e-5_RKIND ! pH 5.0 (Standard for cloud/rainwater)
+
+        do i = its, ite
+            ! rainncv [mm] / dt [s] * 3600 [s/hr] = [mm/hr]
+            rain_mm_hr = (rainncv(i) / dt) * 3600.0_RKIND
+
+            do k = kts, kte
+                t_local = th_p(i,k) * pi_p(i,k)
+                
+                ! Convert mixing ratio (kg/kg) to volumetric mass (kg/m3)
+                total_water_vol = max(1.0e-7_RKIND, (qc(i,k) + qi(i,k)) * rho(i,k))
+
+                do jn = 1, nchem
+
+                    ! ---------------------------------------------------------
+                    ! PHASE A: AEROSOL SCAVENGING (PHASE-DEPENDENT FINE MODE)
+                    ! ---------------------------------------------------------
+                    if (is_aerosol(jn)) then
+                        ! Apply parameterization to Hydrophobic fine portions: BC(1), OC(3), BrC(5)
+                        if (jn == 1 .or. jn == 3 .or. jn == 5) then
+                            if (rain_mm_hr > 0.01_RKIND) then
+                                if (t_local >= 268.15_RKIND) then
+                                    ! Liquid rain regime: Baseline Laakso (2003)
+                                    lambda = laakso_a * (rain_mm_hr**laakso_b)
+                                else
+                                    ! Ice/Snow regime: Harmonized UFS phase-scaling ratio for fine particles
+                                    ! (3.4 * 1.0e-4 = 3.4e-4) to match convective impaction scavening code. 
+                                    lambda = 3.4e-4_RKIND * (rain_mm_hr**0.96_RKIND)
+                                end if
+                            else
+                                lambda = 0.0_RKIND
+                            end if
+                        else
+                            cycle ! Thompson handles hydrophilic/activated aerosols
+                        end if
+
+                    ! ---------------------------------------------------------
+                    ! PHASE B: GAS-PHASE SCAVENGING (Dynamic Thermo)
+                    ! ---------------------------------------------------------
+                    else if (scav_data_gas(1, jn) > 0.0_RKIND) then
+                        
+                        ! 1. Thermodynamics (Van't Hoff Temperature Correction)
+                        tfac = (1.0_RKIND / t_local) - (1.0_RKIND / t_ref)
+                        h_phys = scav_data_gas(1, jn) * exp(scav_data_gas(2, jn) * tfac)
+                        
+                        ! Calculate Effective Henry's Law (H*) for dissociation
+                        if (scav_data_gas(3, jn) > 0.0_RKIND) then
+                            k1 = scav_data_gas(3, jn) * exp(scav_data_gas(4, jn) * tfac)
+                            if (scav_data_gas(5, jn) > 0.0_RKIND) then
+                                k2 = scav_data_gas(5, jn) * exp(scav_data_gas(6, jn) * tfac)
+                                if (scav_data_gas(1, jn) > 10.0_RKIND) then
+                                    h_star = h_phys * (1.0_RKIND + (k1 * h_ion) / k2) ! NH3
+                                else
+                                    h_star = h_phys * (1.0_RKIND + k1/h_ion + (k1*k2)/(h_ion**2)) ! SO2
+                                end if
+                            else
+                                h_star = h_phys * (1.0_RKIND + k1/h_ion) ! MSA
+                            end if
+                        else
+                            h_star = h_phys ! DMS / Insoluble
+                        end if
+
+                        ! 2. Log-Linear Solubility Efficiency for Rainout (In-cloud)
+                        if (h_star <= 0.1_RKIND) then
+                            scav_eff = 0.0_RKIND
+                        else if (h_star >= 1.0e6_RKIND) then
+                            scav_eff = 1.0_RKIND
+                        else
+                            scav_eff = (log10(max(1.0e-10_RKIND, h_star)) + 1.0_RKIND) / 7.0_RKIND
+                        end if
+
+                        ! 3. Calculate Total Scavenging Rate [1/s]
+                        ! lambda_in: Consumption of gas by in-situ precipitation production
+                        lambda_in = (rainprod(i,k) / total_water_vol) * scav_eff
+                        
+                        ! lambda_out: Dynamic washout based on RT/dz equilibrium
+                        conv_factor = (r_gas_const * t_local) / 3600000.0_RKIND
+                        lambda_out = rain_mm_hr * h_star * (conv_factor / dz(i,k))
+
+                        lambda = lambda_in + lambda_out
+
+                    else
+                        cycle ! No data for this gas
+                    end if
+
+                    ! ---------------------------------------------------------
+                    ! PHASE C: APPLY MASS REMOVAL
+                    ! ---------------------------------------------------------
+                    if (lambda > 0.0_RKIND) then
+                        chem(i,k,jn) = chem(i,k,jn) * exp(-min(lambda * dt, 10.0_RKIND))
+                    end if
+
+                end do ! jn loop
+            end do ! k loop
+        end do ! i loop
+     end subroutine gs_scavenging_thermo
+
+! 20260428_rkumar_end
+
+#endif
 !=================================================================================================================
  end module mpas_atmphys_driver_microphysics
 !=================================================================================================================
